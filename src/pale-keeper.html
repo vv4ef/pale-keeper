@@ -89,6 +89,12 @@ body:not(.touch) #acts button{pointer-events:none;cursor:default;min-width:64px;
 .track{position:relative;height:18px;margin-top:6px;border-radius:9px;background:#3a2f55}
 .track i{position:absolute;top:0;bottom:0}.track .c{left:28%;width:44%;background:#4f8a6b}.track .s{left:39%;width:22%;background:#b9c8e8}.track .g{left:46%;width:8%;background:#ffd36b}
 #reelMark{position:absolute;top:-4px;bottom:-4px;width:5px;margin-left:-2px;border-radius:3px;background:#fff;border:1px solid #17122b}
+#toast{z-index:12;position:absolute;bottom:calc(var(--bar,90px) + 12px);left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);width:max-content;padding:7px 14px;font-size:13px;text-align:center;pointer-events:none}
+#toast.bad{border-color:#ffb4a2}
+.saveRow{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.saveRow button{flex:1 1 40%}
+#saveInfo{font-size:13px;color:var(--mute);margin:6px 0}
+#saveText{box-sizing:border-box;width:100%;resize:vertical;min-height:70px;background:#17122b;color:#f4efff;border:2px solid #ffffff2a;border-radius:10px;padding:8px;font:12px/1.35 ui-monospace,monospace;user-select:text;-webkit-user-select:text;touch-action:auto}
+#saveUI .saveRow button[hidden]{display:none}
 #notice{z-index:4;position:absolute;top:30%;left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);width:max-content;padding:8px 14px;font-size:14px;text-align:center;pointer-events:none}
 .alarm{z-index:1;position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:#ffd36b;color:#3a1d12;border:2px solid #17122b;text-align:center;line-height:21px;font-weight:700;pointer-events:none}
 .alarm.bite{width:30px;height:30px;line-height:29px;font-size:20px;background:#fff}
@@ -173,10 +179,12 @@ body.bossfight #banner{top:38%}
 <canvas id="map" width="300" height="300" role="img" aria-label="Map of the area around the keeper"></canvas>
 <button id="prompt" class="panel" hidden></button>
 <div id="talk" hidden><div class="panel" role="dialog" aria-labelledby="talkName"><h2 id="talkName"></h2><small id="talkRole"></small><p id="talkLine"></p><button id="talkClose" class="panel">Close</button></div></div>
-<div id="bagUI" class="sheet" hidden><div class="panel" role="dialog" aria-labelledby="bagTitle"><h2 id="bagTitle">Inventory</h2><div id="bagList"></div><p id="bagWarn" class="warn"></p><div class="foot"><button id="bagClose" class="panel">Close</button><button id="resetBag" class="quiet">Reset Save</button></div></div></div>
+<div id="bagUI" class="sheet" hidden><div class="panel" role="dialog" aria-labelledby="bagTitle"><h2 id="bagTitle">Inventory</h2><div id="bagList"></div><p id="bagWarn" class="warn"></p><div class="foot"><button id="bagClose" class="panel">Close</button><button id="bagSaves" class="panel">Save &amp; Load</button></div></div></div>
 <div id="campUI" class="sheet" hidden><div class="panel" role="dialog" aria-labelledby="campTitle"><h2 id="campTitle">Camp</h2><div id="cookList"></div><button id="rest" class="panel">Rest</button><p id="campWarn" class="warn"></p><button id="campClose" class="panel">Close</button></div></div>
 <div id="reel" class="panel" hidden role="group" aria-label="Reel in: press when the marker is in the middle"><span>Reel in!</span><div class="track"><i class="c"></i><i class="s"></i><i class="g"></i><b id="reelMark"></b></div></div>
 <div id="notice" class="panel" role="status" hidden></div>
+<div id="toast" class="panel" role="status" hidden></div>
+<div id="saveUI" class="sheet" hidden><div class="panel" role="dialog" aria-labelledby="saveTitle"><h2 id="saveTitle">Save &amp; Load</h2><p id="saveInfo"></p><div class="saveRow"><button id="saveNow" class="panel">Save</button><button id="saveLoad" class="panel">Load</button><button id="saveExport" class="panel">Export JSON</button><button id="saveImport" class="panel">Import JSON</button></div><div id="saveBox" hidden><textarea id="saveText" aria-label="Save text" spellcheck="false" rows="7"></textarea><div class="saveRow"><button id="saveCopy" class="panel">Copy text</button><button id="saveDownload" class="panel">Download file</button><button id="savePick" class="panel">Choose file</button><button id="saveApply" class="panel">Load this text</button></div><input id="saveFile" type="file" accept=".json,application/json" hidden></div><p id="saveMsg" class="warn" role="status"></p><div class="foot"><button id="saveClose" class="panel">Close</button><button id="resetBag" class="quiet">New Game</button></div></div></div>
 <div id="banner"></div>
 <div id="hint"></div>
 <div id="bar">
@@ -1054,8 +1062,8 @@ for(const t of ['pointerdown','pointerup','touchend','keydown'])addEventListener
 function env(peak,t,attack,len){const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+len);g.connect(master);return g;}
 let wind=null;
 function stopWind(){if(!wind)return;const w=wind;wind=null;w.out.disconnect();for(const n of w.nodes)try{n.stop();}catch{}}
-function tone(type,f0,f1,len,peak,delay=0){const t=ac.currentTime+delay,o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len);o.connect(env(peak,t,.008,len));o.start(t);o.stop(t+len+.05);}
-function hiss(kind,f0,f1,q,len,peak,attack=.01){const t=ac.currentTime,n=ac.createBufferSource(),f=ac.createBiquadFilter();n.buffer=noise;n.loop=true;f.type=kind;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+len);n.connect(f);const out=env(peak,t,attack,len);f.connect(out);n.start(t,Math.random());n.stop(t+len+.05);return {f,src:n,out};}
+function tone(type,f0,f1,len,peak,delay=0){const t=ac.currentTime+delay,o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len);const g=env(peak,t,.008,len);o.connect(g);o.onended=()=>{o.disconnect();g.disconnect();};o.start(t);o.stop(t+len+.05);}
+function hiss(kind,f0,f1,q,len,peak,attack=.01){const t=ac.currentTime,n=ac.createBufferSource(),f=ac.createBiquadFilter();n.buffer=noise;n.loop=true;f.type=kind;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+len);n.connect(f);const out=env(peak,t,attack,len);f.connect(out);n.onended=()=>{n.disconnect();f.disconnect();out.disconnect();};n.start(t,Math.random());n.stop(t+len+.05);return {f,src:n,out};}
 const SOUNDS={
  whoosh:()=>hiss('bandpass',500,2600,1.4,.2,.5,.05),
  thwack:()=>{tone('triangle',230,90,.12,.6);hiss('bandpass',900,500,4,.07,.5,.003);},
@@ -1245,7 +1253,9 @@ function restart(){clearTimeout(againTimer);cancelSwipe();casting=false;stormRun
 
 const keys={},stick=new THREE.Vector3();
 function readMove(v){v.set((keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),0,(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0));if(!v.lengthSq())v.copy(stick);const s=Math.sin(cam.yaw),c=Math.cos(cam.yaw),x=v.x,z=v.z;v.set(x*c+z*s,0,z*c-x*s);return v;}
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();if(k==='m'){if(!e.repeat)setMuted(!muted);return;}if(k==='0'){resetView();return;}if(over){if(k==='escape')closeConfirm();return;}
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+ if(e.target&&(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')){if(k==='escape')closeMenu();return;}
+ if(k==='m'){if(!e.repeat)setMuted(!muted);return;}if(k==='0'){resetView();return;}if(over){if(k==='escape')closeConfirm();return;}
  if(!$('confirm').hidden){if(k==='escape')closeConfirm();return;}
  if(wheelOpen){if(k==='escape'){closeWheel();return;}if(k.startsWith('arrow')){e.preventDefault();pickWheel(wheelPick<0?0:(wheelPick+(k==='arrowleft'||k==='arrowup'?WHEEL.length-1:1))%WHEEL.length);return;}
   if(k==='enter'&&wheelPick>=0){e.preventDefault();const i=wheelPick;closeWheel();WHEEL[i].run();return;}}
@@ -1413,7 +1423,7 @@ function updateLabels(){for(let i=0;i<SPECIALISTS.length;i++){const s=SPECIALIST
 let zone='Oakhaven',pendingZone='Oakhaven',zoneT=0,bannerClock=0;const bannered=new Map();
 function updateZone(dt){const h=hero.root.position;let now='Open meadow';for(let i=0;i<REGIONS.length;i++)if(REGIONS[i].test(h.x,h.z)){now=REGIONS[i].name;break;}
  bannerClock+=dt;if(now!==pendingZone){pendingZone=now;zoneT=0;return;}zoneT+=dt;
- if(now!==zone&&zoneT>.8){zone=now;if(now!=='Open meadow'&&bannerClock-(bannered.get(now)??-99)>15){bannered.set(now,bannerClock);banner(now);}}}
+ if(now!==zone&&zoneT>.8){zone=now;autosave('zone');if(now!=='Open meadow'&&bannerClock-(bannered.get(now)??-99)>15){bannered.set(now,bannerClock);banner(now);}}}
 function campStatus(){const h=hero.root.position;if(inSafe(h.x,h.z))return 'Safe haven';let best=null,d=26;
  for(let i=0;i<CAMPS.length;i++){const c=CAMPS[i],n=Math.hypot(h.x-c.x,h.z-c.z);if(n<d){d=n;best=c;}}
  if(!best)return 'No camps nearby';const name=best.name.replace(/ camp$/,'');if(best.alive)return name+' · '+best.alive+'/'+best.members.length;
@@ -1663,8 +1673,8 @@ function craftCamp(){if(over||frozen()||fishing||casting||stormActive||storm>0||
   if(spotFor(x,z,.85,old)&&spotFor(tx,tz,1.2,old)&&!campsites.some(c=>c!==old&&Math.hypot(c.x-x,c.z-z)<7)){place={x,z,tx,tz,a};break;}}
  if(!place){notice('No clear ground for a camp here.');sfx('miss');return false;}
  resources.wood-=3;
- if(old){campsites.shift();for(const o of old.obstacles)removeObstacle(o);notice('Your oldest camp was packed up.');}else notice('Camp pitched.');
- const c=pitchCamp(place.x,place.z,place.a,old);sfx('camp');dust(c.fire.position,10,1.6);questEvent('camp');saveGame();return true;}
+ if(old){campsites.shift();for(const o of old.obstacles)removeObstacle(o);if(ally.camp===old)backToFollow('that camp was packed up.');notice('Your oldest camp was packed up.');}else notice('Camp pitched.');
+ const c=pitchCamp(place.x,place.z,place.a,old);c.by='keeper';sfx('camp');dust(c.fire.position,10,1.6);questEvent('camp');saveGame();return true;}
 function pitchCamp(x,z,a,c=campPool.find(p=>!campsites.includes(p))){c=c||campPool.find(p=>!campsites.includes(p));placeCamp(c,x,z,a);campsites.push(c);return c;}
 function placeCamp(c,x,z,a){const tx=x+Math.sin(a)*2.3,tz=z+Math.cos(a)*2.3;c.x=x;c.z=z;c.a=a;
  c.fire.position.set(x,0,z);c.tent.position.set(tx,0,tz);c.tent.rotation.y=a;c.light.position.set(x,1.2,z);c.fire.visible=c.tent.visible=true;
@@ -1683,10 +1693,10 @@ const ITEMS={wood:{name:'Wood',text:'Three build a campsite.'},herb:{name:'Herbs
  heartySkewer:{name:'Hearty Skewer',text:'Heals 45. Attack +30% for 45s.',eat:true},grilledFish:{name:'Grilled Fish',text:'Heals 30. Speed +25% for 45s.',eat:true},
  healthPotion:{name:'Health Potion',text:POTIONS.healthPotion.text,drink:true},windTonic:{name:'Wind Tonic',text:POTIONS.windTonic.text,drink:true},hunterDraught:{name:"Hunter's Draught",text:POTIONS.hunterDraught.text,drink:true}};
 let menu=null;const bagUI=$('bagUI'),campUI=$('campUI');
-function closeMenu(){if(!menu)return;menu=null;shop=null;bagUI.hidden=campUI.hidden=shopUI.hidden=questUI.hidden=allyUI.hidden=true;if(document.activeElement)document.activeElement.blur();}
-const menuEl=()=>menu==='ally'?allyUI:menu==='bag'?bagUI:menu==='camp'?campUI:menu==='quest'?questUI:shopUI,renderMenu=()=>(menu==='ally'?renderAlly:menu==='bag'?renderBag:menu==='camp'?renderCamp:menu==='quest'?renderBoard:renderShop)();
+function closeMenu(){if(!menu)return;menu=null;shop=null;bagUI.hidden=campUI.hidden=shopUI.hidden=questUI.hidden=allyUI.hidden=true;$('saveUI').hidden=true;if(document.activeElement)document.activeElement.blur();}
+const menuEl=()=>menu==='save'?saveUI:menu==='ally'?allyUI:menu==='bag'?bagUI:menu==='camp'?campUI:menu==='quest'?questUI:shopUI,renderMenu=()=>(menu==='save'?renderSave:menu==='ally'?renderAlly:menu==='bag'?renderBag:menu==='camp'?renderCamp:menu==='quest'?renderBoard:renderShop)();
 function openMenu(name,prepare){if(over||talking)return;cancelFishing();cancelSwipe();cancelSpells();target=null;ptr=null;stick.set(0,0,0);for(const k in keys)keys[k]=false;
- menu=name;dashT=0;menuDanger=threatened();bagUI.hidden=name!=='bag';campUI.hidden=name!=='camp';shopUI.hidden=name!=='shop';questUI.hidden=name!=='quest';allyUI.hidden=name!=='ally';closeWheel();if(prepare)prepare();
+ menu=name;dashT=0;menuDanger=threatened();bagUI.hidden=name!=='bag';campUI.hidden=name!=='camp';shopUI.hidden=name!=='shop';questUI.hidden=name!=='quest';allyUI.hidden=name!=='ally';$('saveUI').hidden=name!=='save';closeWheel();if(prepare)prepare();
  renderMenu();const b=menuEl().querySelector('button:not(:disabled)');if(b)b.focus();}
 function toggleInventory(){if(menu==='bag')closeMenu();else{closeTalk();closeMenu();openMenu('bag');}}
 function eat(id){if(over||!resources[id]||!ITEMS[id].eat)return false;if(threatened()){notice('Too dangerous to eat with sprouts on you.');return false;}
@@ -1984,47 +1994,6 @@ function castSpell(which,point){const id=typeof which==='number'?spellSlots[whic
  if(id==='frost')frostNova();else if(id==='flare')lanternFlare(point===undefined?(mouse.seen&&!touchUI()?cursorPoint(mouse.x,mouse.y):null):point);else galeDash();return true;}
 function castSlot(i){if(!spellSlots[i]){if(!over&&!frozen())notice('Slot '+(i+1)+' is empty. Iolen teaches spells.');return false;}return castSpell(spellSlots[i]);}
 
-// ================= AUTO SAVE =================
-const SAVE_KEY='paleKeeperSaveV1';let saveT=15,loading=false;
-function saveData(){return {v:1,gold,resources:{...resources},owned:{weapons:[...owned.weapons],armour:[...owned.armour],spells:[...owned.spells]},
- equipped:{...equipped},slots:[...spellSlots],camps:campsites.map(c=>({x:c.x,z:c.z,a:c.a})),level:hero_.level,xp:hero_.xp,bossKills:hero_.kills,quest:{stage:quest.stage,status:quest.status,counts:[...quest.counts],bounty:quest.bounty},time:tod.index,best,hp:over?maxHp():Math.round(hp),ally:allySave()};}
-function saveGame(){if(loading)return false;saveT=15;try{localStorage.setItem(SAVE_KEY,JSON.stringify(saveData()));return true;}catch{return false;}}
-const whole=(v,max)=>Number.isFinite(v)?Math.max(0,Math.min(max,Math.floor(v))):0;
-function clearCamps(){for(const c of campsites){for(const o of c.obstacles)removeObstacle(o);c.obstacles=[];c.fire.visible=c.tent.visible=false;c.light.intensity=0;c.light.position.set(0,-20,0);}campsites.length=0;}
-function applySave(d){loading=true;
- const list=(v)=>Array.isArray(v)?v:[],obj=v=>v&&typeof v==='object'?v:{};
- cancelSpells();cancelSwipe();
- gold=whole(d.gold,999999);best=whole(d.best,999999);
- // saves from before levels and quests simply start both at the beginning
- hero_.level=Math.max(1,whole(d.level,MAX_LEVEL));hero_.xp=hero_.level>=MAX_LEVEL?0:whole(d.xp,xpNeed(hero_.level)-1);hero_.kills=whole(d.bossKills,99999);loadQuests(d.quest);
- const r=obj(d.resources);for(const k in resources)resources[k]=whole(r[k],9999);
- const o=obj(d.owned);
- for(const [k,table,base_] of [['weapons',WEAPONS,'lantern'],['armour',ARMOUR,'traveler'],['spells',SPELLS,'tornado']]){owned[k].clear();owned[k].add(base_);for(const id of list(o[k]))if(typeof id==='string'&&has(table,id))owned[k].add(id);}
- const e=obj(d.equipped);equipped.weapon=owned.weapons.has(e.weapon)&&!WEAPONS[e.weapon].allyOnly?e.weapon:'lantern';equipped.armour=owned.armour.has(e.armour)?e.armour:'traveler';
- const s=list(d.slots);spellSlots[0]=owned.spells.has(s[0])?s[0]:'tornado';spellSlots[1]=owned.spells.has(s[1])&&s[1]!==spellSlots[0]?s[1]:null;
- mountWeapon();dressArmour();hp=Number.isFinite(d.hp)&&d.hp>0?Math.min(maxHp(),d.hp):maxHp();
- setTimeOfDay(whole(d.time,2),true);
- clearCamps();for(const c of list(d.camps).slice(0,3)){if(!c||![c.x,c.z,c.a].every(Number.isFinite))continue;
-  if(Math.abs(c.x)>BOUND-2||Math.abs(c.z)>BOUND-2||inSafe(c.x,c.z,.8)||lakeDist(c.x,c.z)<1||Math.hypot(c.x-50,c.z-50)<17)continue;
-  const slot=campPool.find(p=>!campsites.includes(p));placeCamp(slot,c.x,c.z,c.a);campsites.push(slot);}
- allyLoad(d.ally);loading=false;}
-function loadGame(){let d=null;try{d=JSON.parse(localStorage.getItem(SAVE_KEY));}catch{}
- if(!d||typeof d!=='object'||d.v!==1)return false;
- try{if(over)restart();applySave(d);}catch(err){loading=false;console.warn('Saved progress could not be read.',err);return false;}
- if(menu)closeMenu();return true;}
-function resetSave(){try{localStorage.removeItem(SAVE_KEY);}catch{}
- loading=true;restart();for(const n of coins){n.on=false;n.g.visible=false;}for(const n of loot){n.on=false;n.g.visible=false;}
- loading=false;applySave({});best=0;resetWorld();closeConfirm();notice('A fresh journey begins.');return true;}
-function resetWorld(){for(const c of CAMPS)c.timer=0;for(const f of foes){if(f.temp)dismiss(f);else wake(f);}resetBoss();for(const b of foeBars)b.el.hidden=true;
- for(const n of RESOURCES){n.away=0;n.g.visible=true;}for(const w of wildlife){w.badge.hidden=true;w.on=false;w.g.visible=false;w.state='respawn';spawnBeast(w);}
- visits.clear();lineNo.clear();}
-const confirmEl=$('confirm');let armT=0,confirmFrom=null;
-function askReset(){confirmFrom=document.activeElement;confirmEl.hidden=false;const b=$('eraseYes');b.disabled=true;clearTimeout(armT);armT=setTimeout(()=>{b.disabled=false;},600);$('eraseNo').focus();}
-function closeConfirm(){if(confirmEl.hidden)return;clearTimeout(armT);confirmEl.hidden=true;if(confirmFrom&&confirmFrom.isConnected&&!confirmFrom.disabled&&confirmFrom.getClientRects().length)confirmFrom.focus();}
-$('eraseNo').addEventListener('click',closeConfirm);$('eraseYes').addEventListener('click',resetSave);
-for(const id of ['resetBag','resetOver'])$(id).addEventListener('click',askReset);
-addEventListener('pagehide',saveGame);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame();});
-
 // ================= PASS FOUR: HUD AND FRAME UPDATE =================
 const hpFill=$('hpFill'),hpText=$('hpText'),goldText=$('goldText'),potionB=$('bPotion'),potionN=$('potionN'),hpMeter=$('hpBar');
 const spellB=[$('bStorm'),$('bSpell2')];
@@ -2032,7 +2001,6 @@ function updateFour(dt,raw){
  for(const k in sip)sip[k]=Math.max(0,sip[k]-raw);
  if(!frozen()){updateGale(dt);updateFlares(dt);updateCoins(dt);spellPose=Math.max(0,spellPose-dt);}
  checkShopRange();
- if(!over&&(saveT-=raw)<=0)saveGame();
  const max=maxHp(),h=Math.ceil(hp)+' / '+max;if(hpText.textContent!==h){hpText.textContent=h;hpMeter.setAttribute('aria-valuenow',String(Math.ceil(hp)));hpMeter.setAttribute('aria-valuemax',String(max));}
  hpFill.style.width=Math.max(0,Math.min(100,hp/max*100))+'%';if(goldText.textContent!==String(gold))goldText.textContent=gold;
  const n=resources.healthPotion;if(potionN.textContent!=='×'+n){potionN.textContent='×'+n;potionB.setAttribute('aria-label','Drink Health Potion, '+n+' left');}
@@ -2435,7 +2403,7 @@ function makeAlly(cfg){
   order:'follow',stance:'defensive',phase:0,jam:0,lx:0,lz:0,hp:1,hit:0,hurtT:0,down:0,revive:0,walking:false,pace:0,beat:0,
   node:null,prefer:null,prey:null,work:0,cool:0,swing:0,target:null,calm:0,fighting:false,task:'Following',
   post:new THREE.Vector3(),camp:null,spot:null,got:0,timer:0,stuck:0,near:1e9,goalKey:null,skip:new Set(),warps:0,px:0,pz:0};}
-const ally=makeAlly(ALLY_ROSTER.allrounder);
+const ALLY_ID='allrounder',ally=makeAlly(ALLY_ROSTER[ALLY_ID]);
 
 // ---- visible gear: each look is built once, then swapped into its socket
 const allyLooks={},allyWorn={};
@@ -2503,7 +2471,7 @@ function quarry(f){const h=hero.root.position;if(!f.mark)return h;
 function noticeAlly(f){if(f.mark||over||!allyUp())return;const d=flatDistance(f.g.position,ally.g.position);if(d<5.5&&d<flatDistance(f.g.position,hero.root.position)&&distFrom(f,f.camp.x,f.camp.z)<15)f.mark=true;}
 function hurtAlly(d){if(over||frozen()||!allyUp()||ally.hurtT>0)return false;
  d=Math.max(1,Math.round(d*(1-ally.stats.def)));ally.hp-=d;ally.hurtT=.8;ally.hit=.25;number(ally.g.position,'-'+d,false);
- if(ally.hp<=0){ally.hp=0;ally.down=DOWN_TIME;ally.revive=0;ally.fighting=false;ally.target=null;ally.work=0;for(const f of foes)f.mark=false;chime('down');notice(ally.name+' is down. Stand close to help them up.');}
+ if(ally.hp<=0){ally.hp=0;ally.down=DOWN_TIME;ally.revive=0;ally.fighting=false;ally.target=null;ally.work=0;for(const f of foes)f.mark=false;chime('down');notice(ally.name+' is down. Stand close to help them up.');saveGame();}
  return true;}
 const allyNear=(x,z,r,d)=>Math.hypot(ally.g.position.x-x,ally.g.position.z-z)<r&&hurtAlly(d);
 
@@ -2525,9 +2493,9 @@ function clearTask(){ally.node=ally.prey=ally.camp=ally.spot=null;ally.work=ally
 function setOrder(order,extra){if(over||!ORDERS[order])return false;
  clearTask();ally.order=order;ally.post.copy(ally.g.position);if(order==='hunt'){ally.timer=HUNT_TIME;ally.prey=extra||null;}
  else if(order==='wood'||order==='herb')ally.node=extra||null;else if(order==='camp')ally.spot=extra||null;
- chime('order');notice(ally.name+': '+ORDERS[order]);allyHudKey='';return true;}
+ chime('order');notice(ally.name+': '+ORDERS[order]);allyHudKey='';saveGame();return true;}
 function setStance(s){const next=STANCES.includes(s)?s:STANCES[(STANCES.indexOf(ally.stance)+1)%3];ally.stance=next;ally.target=null;chime('order');notice(ally.name+' is now '+STANCE_NAME[next]+'.');allyHudKey='';saveGame();return next;}
-function backToFollow(say){clearTask();ally.order='follow';if(say)notice(ally.name+': '+say);allyHudKey='';}
+function backToFollow(say){const was=ally.order;clearTask();ally.order='follow';if(say)notice(ally.name+': '+say);allyHudKey='';if(was==='wood'||was==='herb'||was==='hunt')saveGame();}
 function nearestNode(type){const h=hero.root.position,p=ally.g.position;let best=null,d=1e9;
  for(let i=0;i<RESOURCES.length;i++){const n=RESOURCES[i];if(n.type!==type||n.away>0||ally.skip.has(n)||Math.hypot(n.x-h.x,n.z-h.z)>SEARCH)continue;const e=Math.hypot(n.x-p.x,n.z-p.z);if(e<d){d=e;best=n;}}
  return best;}
@@ -2570,7 +2538,7 @@ function orderCamp(dt){
  faceAlly(s.x,s.z,dt);ally.work+=dt;
  if(ally.work>=3.5/ally.cfg.roles.camp){ally.work=0;
   if(!spotFor(s.x,s.z,.85)||campsites.length>=3||resources.wood<3){ally.spot=null;if(!planCamp())backToFollow();return;}
-  resources.wood-=3;ally.camp=pitchCamp(s.x,s.z,s.a);ally.spot=null;sfx('camp');dust(ally.camp.fire.position,10,1.6);notice(ally.name+' pitched a camp.');questEvent('camp');saveGame();}}
+  resources.wood-=3;ally.camp=pitchCamp(s.x,s.z,s.a);ally.camp.by='follower';ally.spot=null;sfx('camp');dust(ally.camp.fire.position,10,1.6);notice(ally.name+' pitched a camp.');questEvent('camp');saveGame();}}
 function orderHunt(dt){
  ally.timer-=dt;
  // gather what the last kill dropped before heading back
@@ -2610,7 +2578,7 @@ function updateAlly(dt){const A=ally,p=A.g.position,h=hero.root.position;A.movin
  A.cool=Math.max(0,A.cool-dt);A.hurtT=Math.max(0,A.hurtT-dt);A.hit=Math.max(0,A.hit-dt);A.swing=Math.max(0,A.swing-dt);
  if(over)return;
  if(A.down>0){A.down-=dt;const by=flatDistance(p,h)<2.2;A.revive=by?A.revive+dt:0;
-  if(A.down<=0||A.revive>=2.5){A.down=0;A.hp=A.stats.hp*(by?.6:.4);A.hurtT=2.5;if(flatDistance(p,h)>LEASH&&!anchored())catchUp();chime('order');notice(A.name+' is back up.');}
+  if(A.down<=0||A.revive>=2.5){A.down=0;A.hp=A.stats.hp*(by?.6:.4);A.hurtT=2.5;if(flatDistance(p,h)>LEASH&&!anchored())catchUp();chime('order');notice(A.name+' is back up.');saveGame();}
   A.task='Down';return;}
  const hurting=A.hurtT>0;
  if(!hurting&&!A.fighting)A.hp=Math.min(A.stats.hp,A.hp+A.stats.hp*(inSafe(p.x,p.z)?.08:A.sit||campNear(6)?.05:.015)*dt);
@@ -2717,10 +2685,6 @@ $('allyClose').addEventListener('click',closeMenu);
 allyUI.addEventListener('pointerdown',e=>{if(e.target===allyUI){e.preventDefault();closeMenu();}});
 $('allyOrders').addEventListener('click',e=>{if(wheelOpen)closeWheel();else openWheel(false);e.currentTarget.blur();});
 $('allyGear').addEventListener('click',e=>{toggleAlly();if(e.detail&&!menu)e.currentTarget.blur();});
-function allySave(){return {stance:ally.stance,weapon:ally.gear.weapon,armour:ally.gear.armour};}
-function allyLoad(d){const o=d&&typeof d==='object'?d:{};
- for(const slot of ['weapon','armour']){const id=o[slot];ally.gear[slot]=typeof id==='string'&&owned[SLOT_TABLE[slot][0]].has(id)&&equipped[slot]!==id?id:null;}
- ally.stance=STANCES.includes(o.stance)?o.stance:'defensive';resetAlly();}
 function resetAlly(){clearTask();closeWheel();ally.order='follow';ally.task='Following';ally.down=ally.hurtT=ally.hit=ally.cool=ally.swing=ally.calm=0;ally.fighting=false;ally.target=null;
  for(const b of allyShots){b.on=false;b.g.visible=false;}for(const f of foes)f.mark=false;
  dressAlly();ally.hp=ally.stats.hp;const [x,z]=safeBeside();ally.g.position.set(x,0,z);ally.post.copy(ally.g.position);familiar.root.position.set(x,1.8,z);familiar.zone=zone;allyHudKey='';}
@@ -2738,7 +2702,7 @@ function bossPhase(n){if(!boss.on||boss.dead)wake(boss);n=Math.max(1,Math.min(3,
  boss.engaged=true;boss.phase_=n;boss.hp=Math.round(boss.max*[1,.66,.33][n-1]);boss.state='roar';boss.t=boss.invuln=1;
  bossAura.material.color.setHex([0x8dff7a,0xffa63d,0xff4f5e][n-1]);return n;}
 function setLevel(n){hero_.level=Math.max(1,Math.min(MAX_LEVEL,n|0));hero_.xp=0;hp=maxHp();return hero_.level;}
-mountWeapon();dressArmour();loadGame();
+mountWeapon();dressArmour();
 // ================= SOUNDSCAPE: FOOTSTEPS AND AMBIENCE =================
 let amb=null,stepAcc=.75,stillT=0,rushed=false,mixT=0,birdT=.5,cricketT=1,crackT=.2,steps=0,lastSurface='';
 const stepPrev=new THREE.Vector3(SPAWN.x,0,SPAWN.z),STRIDE=1.5,PLAZA=12;
@@ -2828,6 +2792,230 @@ document.addEventListener('visibilitychange',()=>{if(!amb)return;const t=ac.curr
 const soundDebug={surfaceAt,footstep,get steps(){return steps;},get surface(){return lastSurface;},get levels(){return amb?Object.fromEntries(Object.entries(amb.layers).map(([k,l])=>[k,l.v])):null;},get duck(){return amb?amb.duck:null;}};
 new ResizeObserver(()=>document.body.style.setProperty('--bar',$('bar').offsetHeight+'px')).observe($('bar'));
 new ResizeObserver(()=>document.body.style.setProperty('--hud',$('hud').offsetHeight+'px')).observe($('hud'));
+// ================= SAVE SYSTEM (schema version 1) =================
+// One plain-JSON snapshot. Storage, import and migration all pass through readSave().
+const SAVE_KEY='paleKeeperSave',BACKUP_KEY='paleKeeperSave.backup',LEGACY_KEY='paleKeeperSaveV1',SAVE_APP='pale-keeper',SAVE_VERSION=1,CAMP_CAP=3;
+let loading=false,ready=false,holdSave=false,saveWarned=false,lastSave='';
+const whole=(v,max)=>Number.isFinite(v)?Math.max(0,Math.min(max,Math.floor(v))):0;
+const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v),objOf=v=>isObj(v)?v:{},listOf=v=>Array.isArray(v)?v:[];
+const within=(v,lo,hi,d)=>Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):d;
+const coord=(v,d)=>within(v,-BOUND+.5,BOUND-.5,d);
+const r2=v=>Math.round(v*100)/100;
+const pick=(v,list,d)=>list.includes(v)?v:d;
+const talkers=()=>[...SPECIALISTS,...VILLAGERS];
+
+// ---- snapshot: numbers, strings, arrays and plain objects only
+function saveData(){const p=hero.root.position,A=ally,F=familiar.root.position,fallen=over;
+ const names=map=>{const o={};for(const [who,n] of map)if(who&&who.name)o[who.name]=n;return o;};
+ const campIndex=c=>c?campsites.indexOf(c):-1;
+ return {app:SAVE_APP,version:SAVE_VERSION,savedAt:new Date().toISOString(),
+  player:{x:r2(fallen?SPAWN.x:p.x),z:r2(fallen?SPAWN.z:p.z),facing:r2(fallen?SPAWN.facing:hero.root.rotation.y),hp:fallen?maxHp():Math.max(1,Math.round(hp)),level:hero_.level,xp:hero_.xp,bossKills:hero_.kills,best,sneak:!!sneakToggle,
+   buffs:Object.fromEntries(Object.entries(activeBuffs).map(([k,v])=>[k,r2(Math.max(0,v))]))},
+  gold,inventory:{...resources},owned:{weapons:[...owned.weapons],armour:[...owned.armour],spells:[...owned.spells]},
+  equipped:{...equipped},spellSlots:[...spellSlots],
+  quest:{stage:quest.stage,status:quest.status,counts:[...quest.counts],bounty:quest.bounty},
+  world:{time:tod.index,zone:zoneAt(p.x,p.z),
+   camps:campsites.map(c=>({x:r2(c.x),z:r2(c.z),a:r2(c.a),by:c.by||'keeper'})),
+   nodes:RESOURCES.filter(n=>n.away>0).map(n=>({x:r2(n.x),z:r2(n.z),type:n.type,left:Math.ceil(n.away)})),
+   foeCamps:CAMPS.map(c=>({name:c.name,timer:r2(Math.max(0,c.timer||0)),down:c.members.map((f,i)=>!f.on||f.dead?i:-1).filter(i=>i>=0)})).filter(c=>c.down.length),
+   visits:names(visits),lines:names(lineNo)},
+  follower:{id:ALLY_ID,stance:A.stance,order:A.order,x:r2(A.g.position.x),z:r2(A.g.position.z),facing:r2(A.g.rotation.y),
+   hp:r2(Math.max(0,A.hp)),down:r2(Math.max(0,A.down)),revive:r2(Math.max(0,A.revive||0)),
+   gear:{weapon:A.gear.weapon,armour:A.gear.armour},
+   // gathered goods go straight into the keeper's pack; the satchel only tallies the current trip
+   satchel:{count:A.got},
+   post:{x:r2(A.post.x),z:r2(A.post.z)},
+   task:{timer:r2(Math.max(0,A.timer)),collect:r2(Math.max(0,A.order==='hunt'?A.work:0)),camp:campIndex(A.camp),
+    node:A.node?{x:r2(A.node.x),z:r2(A.node.z),type:A.node.type}:null,
+    spot:A.spot?{x:r2(A.spot.x),z:r2(A.spot.z),a:r2(A.spot.a),build:!!A.spot.build}:null}},
+  familiar:{x:r2(F.x),y:r2(F.y),z:r2(F.z)}};}
+
+// ---- validation and migration: returns a complete, safe version-1 object or an error
+function legacyToV1(d){const a=objOf(d.ally);
+ return {app:SAVE_APP,version:1,player:{hp:d.hp,level:d.level,xp:d.xp,bossKills:d.bossKills,best:d.best},gold:d.gold,inventory:d.resources,owned:d.owned,equipped:d.equipped,spellSlots:d.slots,quest:d.quest,
+  world:{time:d.time,camps:d.camps},follower:{stance:a.stance,gear:{weapon:a.weapon,armour:a.armour}}};}
+function normalize(raw){
+ const fail=error=>({ok:false,error});
+ if(!isObj(raw))return fail('That is not a Pale Keeper save.');
+ let from=SAVE_VERSION,d=raw;
+ if(raw.app===undefined&&raw.version===undefined&&raw.v===1&&Number.isFinite(raw.gold)){d=legacyToV1(raw);from=0;}
+ else if(raw.app!==SAVE_APP)return fail('That is not a Pale Keeper save.');
+ else if(!Number.isInteger(raw.version)||raw.version<1)return fail('This save has no readable version number.');
+ else if(raw.version>SAVE_VERSION)return {ok:false,newer:true,error:'This save comes from a newer build (version '+raw.version+').'};
+ const P=objOf(d.player),W=objOf(d.world),F=objOf(d.follower),T=objOf(F.task);
+ const level=Math.max(1,whole(P.level,MAX_LEVEL));
+ const owns={};for(const [k,table,base] of [['weapons',WEAPONS,'lantern'],['armour',ARMOUR,'traveler'],['spells',SPELLS,'tornado']]){
+  owns[k]=[base];for(const id of listOf(objOf(d.owned)[k]))if(typeof id==='string'&&has(table,id)&&!owns[k].includes(id))owns[k].push(id);}
+ const E=objOf(d.equipped),weapon=owns.weapons.includes(E.weapon)&&!WEAPONS[E.weapon].allyOnly?E.weapon:'lantern',armour=owns.armour.includes(E.armour)?E.armour:'traveler';
+ const S=listOf(d.spellSlots),slot0=owns.spells.includes(S[0])?S[0]:'tornado',slot1=owns.spells.includes(S[1])&&S[1]!==slot0?S[1]:null;
+ const inv={},I=objOf(d.inventory);for(const k in resources)inv[k]=whole(I[k],9999);
+ const buffs={},B=objOf(P.buffs);for(const k in activeBuffs)buffs[k]=within(B[k],0,120,0);
+ const G=objOf(F.gear),gear={weapon:owns.weapons.includes(G.weapon)&&G.weapon!==weapon?G.weapon:null,armour:owns.armour.includes(G.armour)&&G.armour!==armour?G.armour:null};
+ const point=o=>isObj(o)&&Number.isFinite(o.x)&&Number.isFinite(o.z)&&Math.abs(o.x)<BOUND&&Math.abs(o.z)<BOUND;
+ const counts=map=>{const o={};for(const [k,v] of Object.entries(objOf(map)))if(talkers().some(t=>t.name===k))o[k]=whole(v,9999);return o;};
+ const sx=coord(P.x,SPAWN.x),sz=coord(P.z,SPAWN.z),Q=objOf(d.quest);
+ return {ok:true,from,data:{app:SAVE_APP,version:SAVE_VERSION,savedAt:typeof d.savedAt==='string'?d.savedAt:null,
+  player:{x:sx,z:sz,facing:within(P.facing,-7,7,SPAWN.facing),hp:Number.isFinite(P.hp)&&P.hp>0?Math.min(P.hp,99999):null,level,
+   xp:level>=MAX_LEVEL?0:whole(P.xp,xpNeed(level)-1),bossKills:whole(P.bossKills,99999),best:whole(P.best,999999),sneak:P.sneak===true,buffs},
+  gold:whole(d.gold,999999),inventory:inv,owned:owns,equipped:{weapon,armour},spellSlots:[slot0,slot1],
+  quest:{stage:Q.stage,status:Q.status,counts:listOf(Q.counts),bounty:Q.bounty},
+  world:{time:whole(W.time,2),
+   camps:listOf(W.camps).filter(c=>point(c)&&Number.isFinite(c.a)).slice(0,CAMP_CAP).map(c=>({x:c.x,z:c.z,a:c.a,by:pick(c.by,['keeper','follower'],'keeper')})),
+   nodes:listOf(W.nodes).filter(point).slice(0,100).map(n=>({x:n.x,z:n.z,left:within(n.left,0,90,0)})),
+   foeCamps:listOf(W.foeCamps).filter(c=>isObj(c)&&CAMPS.some(k=>k.name===c.name)).map(c=>({name:c.name,timer:within(c.timer,0,150,0),down:listOf(c.down).filter(i=>Number.isInteger(i)&&i>=0&&i<64)})),
+   visits:counts(W.visits),lines:counts(W.lines)},
+  follower:{id:ALLY_ID,stance:pick(F.stance,STANCES,'defensive'),order:pick(F.order,Object.keys(ORDERS),'follow'),
+   x:coord(F.x,null),z:coord(F.z,null),facing:within(F.facing,-7,7,0),hp:Number.isFinite(F.hp)?Math.max(0,F.hp):null,
+   down:within(F.down,0,DOWN_TIME,0),revive:within(F.revive,0,2.4,0),gear,satchel:{count:whole(objOf(F.satchel).count,GATHER_CAP)},
+   post:point(F.post)?{x:F.post.x,z:F.post.z}:null,
+   task:{timer:within(T.timer,0,HUNT_TIME,0),collect:within(T.collect,0,5,0),camp:Number.isInteger(T.camp)&&T.camp>=0&&T.camp<CAMP_CAP?T.camp:-1,
+    node:point(T.node)&&(T.node.type==='wood'||T.node.type==='herb')?{x:T.node.x,z:T.node.z,type:T.node.type}:null,
+    spot:point(T.spot)&&Number.isFinite(T.spot.a)?{x:T.spot.x,z:T.spot.z,a:T.spot.a,build:T.spot.build===true}:null}},
+  familiar:point(d.familiar)?{x:d.familiar.x,y:within(d.familiar.y,.5,4,1.8),z:d.familiar.z}:null}};}
+function readSave(text){if(typeof text!=='string'||!text.trim())return {ok:false,error:'There is no save text here.'};
+ if(text.length>200000)return {ok:false,error:'That file is too large to be a save.'};
+ let raw;try{raw=JSON.parse(text.replace(/^\uFEFF/,''));}catch{return {ok:false,error:'That is not valid JSON. It may be cut off or edited.'};}
+ try{return normalize(raw);}catch(err){return {ok:false,error:'That save could not be read.'};}}
+
+// ---- storage: every access may throw in a private window or a sandboxed preview
+function storeGet(key){try{return {ok:true,text:localStorage.getItem(key)};}catch{return {ok:false,text:null};}}
+function storeSet(key,text){try{localStorage.setItem(key,text);return true;}catch{return false;}}
+function storeDrop(key){try{localStorage.removeItem(key);return true;}catch{return false;}}
+let toastT=0;
+function toast(text,bad){const el=$('toast');el.textContent=text;el.classList.toggle('bad',!!bad);el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true;},bad?5000:2400);}
+function saveGame(manual,reason){
+ if(!ready||loading||(holdSave&&manual!==true))return false;
+ let ok=false;try{ok=storeSet(SAVE_KEY,JSON.stringify(saveData()));}catch(err){console.warn('Save failed.',err);}
+ if(ok){holdSave=false;saveWarned=false;lastSave=manual===true?'manual':reason||'auto';if(manual===true)toast('Game saved.');}
+ else if(manual===true||!saveWarned){saveWarned=true;toast('Could not save: browser storage is blocked or full. Export keeps a copy.',true);}
+ return ok;}
+const autosave=reason=>saveGame(false,reason);
+
+// ---- restore
+function clearCamps(){for(const c of campsites){for(const o of c.obstacles)removeObstacle(o);c.obstacles=[];c.fire.visible=c.tent.visible=false;c.light.intensity=0;c.light.position.set(0,-20,0);}campsites.length=0;}
+const clearSpot=(x,z,r)=>walkable(x,z)&&!blockedAt(x,z,r);
+function safeSpawn(x,z){if(clearSpot(x,z,KR))return [x,z];
+ for(let r=.6;r<=6;r+=.6)for(let i=0;i<12;i++){const a=i/12*6.283,nx=clampB(x+Math.sin(a)*r),nz=clampB(z+Math.cos(a)*r);if(clearSpot(nx,nz,KR))return [nx,nz];}
+ return [SPAWN.x,SPAWN.z];}
+// drops everything in flight and puts the world back to a calm, freshly woken state
+function clearWorld(){closeConfirm();cancelSpells();restart();queue.length=0;
+ for(const n of coins){n.on=false;n.pull=false;n.g.visible=false;}for(const n of loot){n.on=false;n.pull=false;n.g.visible=false;}
+ clearCamps();for(const c of CAMPS)c.timer=0;
+ for(const f of foes){if(f.temp){dismiss(f);continue;}if(f.boss)continue;wake(f);f.state='idle';f.g.scale.setScalar(1);f.mark=false;}
+ resetBoss();for(const b of foeBars)b.el.hidden=true;
+ for(const n of RESOURCES){n.away=0;n.g.visible=true;}
+ for(const w of wildlife){w.badge.hidden=true;w.on=false;w.g.visible=false;w.state='respawn';spawnBeast(w);}
+ visits.clear();lineNo.clear();familiarThreat=false;}
+function applyFollower(F,camps){const A=ally,p=A.g.position,h=hero.root.position;
+ A.gear.weapon=F.gear.weapon;A.gear.armour=F.gear.armour;A.stance=F.stance;A.down=0;A.hp=A.stats.hp;dressAlly();clearTask();
+ let order=F.order,lost=false;const T=F.task,post=F.post;
+ let [x,z]=F.x===null||F.z===null?safeBeside():[F.x,F.z];
+ const anchoredOrder=order==='stay'||order==='camp';
+ if(!clearSpot(x,z,.4)||(!anchoredOrder&&!F.down&&Math.hypot(x-h.x,z-h.z)>LEASH))[x,z]=safeBeside();
+ p.set(x,0,z);A.g.rotation.y=F.facing;
+ const held=post&&clearSpot(post.x,post.z,.4);A.post.set(held?post.x:x,0,held?post.z:z);
+ if(order==='wood'||order==='herb'){if(T.node){const n=RESOURCES.find(o=>o.type===order&&o.away<=0&&Math.hypot(o.x-T.node.x,o.z-T.node.z)<.6);if(n)A.node=n;else lost=true;}A.got=F.satchel.count;}
+ else if(order==='hunt'){A.timer=T.timer||HUNT_TIME;A.got=F.satchel.count;if(T.collect>0)lost=true;}
+ else if(order==='camp'){if(T.camp>=0){if(camps[T.camp])A.camp=camps[T.camp];else lost=true;}
+  else if(T.spot&&T.spot.build){if(spotFor(T.spot.x,T.spot.z,.85)&&campsites.length<CAMP_CAP)A.spot={...T.spot};else lost=true;}}
+ if(lost)order='follow';
+ A.order=order;A.task=order==='stay'?'Holding here':'Following';
+ A.down=F.down;A.revive=F.revive;A.hp=A.down>0?0:F.hp===null||F.hp<=0?A.stats.hp:Math.min(F.hp,A.stats.hp);
+ if(A.down>0)A.task='Down';allyHudKey='';}
+function applySave(d){loading=true;try{
+ clearWorld();
+ const P=d.player,W=d.world;
+ gold=d.gold;best=P.best;hero_.level=P.level;hero_.xp=P.xp;hero_.kills=P.bossKills;loadQuests(d.quest);
+ for(const k in resources)resources[k]=d.inventory[k];
+ for(const k of ['weapons','armour','spells']){owned[k].clear();for(const id of d.owned[k])owned[k].add(id);}
+ equipped.weapon=d.equipped.weapon;equipped.armour=d.equipped.armour;spellSlots[0]=d.spellSlots[0];spellSlots[1]=d.spellSlots[1];
+ mountWeapon();dressArmour();hp=P.hp===null?maxHp():Math.min(maxHp(),Math.max(1,P.hp));
+ for(const k in activeBuffs)activeBuffs[k]=P.buffs[k];sneakToggle=P.sneak;
+ setTimeOfDay(W.time,true);
+ const camps=W.camps.map(c=>{const tx=c.x+Math.sin(c.a)*2.3,tz=c.z+Math.cos(c.a)*2.3;
+  if(campsites.length>=CAMP_CAP||!spotFor(c.x,c.z,.85)||!spotFor(tx,tz,1.2))return null;const s=pitchCamp(c.x,c.z,c.a);s.by=c.by;return s;});
+ for(const n of W.nodes){if(n.left<=0)continue;const node=RESOURCES.find(o=>o.away<=0&&Math.hypot(o.x-n.x,o.z-n.z)<.6);if(node){node.away=n.left;node.g.visible=false;}}
+ for(const k of W.foeCamps){const c=CAMPS.find(o=>o.name===k.name);if(!c)continue;for(const i of k.down)if(c.members[i])dismiss(c.members[i]);c.timer=k.timer;}
+ for(const t of talkers()){if(t.name in W.visits)visits.set(t,W.visits[t.name]);if(t.name in W.lines)lineNo.set(t,W.lines[t.name]);}
+ const [x,z]=safeSpawn(P.x,P.z),h=hero.root;h.position.set(x,0,z);h.rotation.y=P.facing;
+ camPos.copy(h.position);motion.prev.copy(h.position);motion.facing=P.facing;
+ // arriving is not walking, and arriving somewhere is not discovering it
+ stepPrev.copy(h.position);stepAcc=.75;rushed=false;mixT=0;
+ zone=pendingZone=zoneAt(x,z);zoneT=0;bannered.set(zone,bannerClock);$('banner').classList.remove('show');$('banner').textContent='';
+ applyFollower(d.follower,camps);
+ const F=d.familiar;familiar.root.position.set(F?F.x:x,F?F.y:1.8,F?F.z:z);familiar.prev.copy(familiar.root.position);familiar.zone=zone;familiar.lookT=0;
+ // a short grace so nothing lands a blow on the first frame
+ inv=1.5;
+ }finally{loading=false;}}
+
+// ---- boot, load, new game
+function loadStored(){let got=storeGet(SAVE_KEY),legacy=false;
+ if(!got.ok){toast('Browser storage is blocked here. Use Export to keep your progress.',true);saveWarned=true;return null;}
+ if(got.text===null){got=storeGet(LEGACY_KEY);legacy=true;}
+ if(got.text===null)return null;
+ const r=readSave(got.text);
+ if(!r.ok){
+  // never write over something this build cannot read
+  if(r.newer){holdSave=true;storeSet(BACKUP_KEY,got.text);toast(r.error+' It has been left untouched; autosave is off.',true);}
+  else{const kept=storeSet(BACKUP_KEY,got.text);if(!kept)holdSave=true;toast('Your saved game could not be read.'+(kept?' A copy was set aside.':' It has been left untouched.'),true);}
+  console.warn('Saved progress could not be read:',r.error);return null;}
+ r.legacy=legacy||r.from===0;return r;}
+function loadGame(){const r=loadStored();if(!r)return false;
+ try{applySave(r.data);}catch(err){holdSave=true;console.warn('Saved progress could not be applied.',err);toast('Your saved game could not be loaded. It has been left untouched.',true);return false;}
+ return true;}
+function freshData(){return normalize({app:SAVE_APP,version:SAVE_VERSION}).data;}
+function resetSave(){const dropped=[SAVE_KEY,LEGACY_KEY].map(storeDrop).every(Boolean);
+ const fresh=freshData();fresh.follower.x=fresh.follower.z=null;
+ applySave(fresh);holdSave=false;best=0;closeConfirm();notice('A fresh journey begins.');
+ if(!dropped)toast('New game started, but the old save could not be erased.',true);return true;}
+
+// ---- confirm dialog
+const confirmEl=$('confirm');let armT=0,confirmFrom=null;
+function askReset(){confirmFrom=document.activeElement;confirmEl.hidden=false;const b=$('eraseYes');b.disabled=true;clearTimeout(armT);armT=setTimeout(()=>{b.disabled=false;},600);$('eraseNo').focus();}
+function closeConfirm(){if(confirmEl.hidden)return;clearTimeout(armT);confirmEl.hidden=true;if(confirmFrom&&confirmFrom.isConnected&&!confirmFrom.disabled&&confirmFrom.getClientRects().length)confirmFrom.focus();}
+$('eraseNo').addEventListener('click',closeConfirm);$('eraseYes').addEventListener('click',resetSave);
+for(const id of ['resetBag','resetOver'])$(id).addEventListener('click',askReset);
+
+// ---- save menu
+const saveUI=$('saveUI'),saveText=$('saveText'),saveMsg=$('saveMsg'),saveBox=$('saveBox'),saveFile=$('saveFile');
+let saveMode='';
+function saveSay(text,good){saveMsg.textContent=text;saveMsg.classList.toggle('good',!!good);}
+function setSaveMode(mode){saveMode=mode;saveBox.hidden=!mode;const out_=mode==='export';
+ $('saveCopy').hidden=$('saveDownload').hidden=!out_;$('saveApply').hidden=$('savePick').hidden=out_;saveText.readOnly=out_;
+ saveText.placeholder=out_?'':'Paste save text here';if(!out_)saveText.value='';}
+function renderSave(){const got=storeGet(SAVE_KEY),r=got.text?readSave(got.text):null;
+ $('saveInfo').textContent=!got.ok?'Browser storage is blocked here. Export and Import still work.':!got.text?'No saved game yet.':r.ok?'Last saved '+(r.data.savedAt?new Date(r.data.savedAt).toLocaleString():'at an unknown time')+' · Level '+r.data.player.level+(holdSave?' · autosave off':''):'The stored save cannot be read.';
+ $('saveLoad').disabled=!(r&&r.ok)&&!(got.ok&&got.text===null&&storeGet(LEGACY_KEY).text);}
+function openSaves(){if(over||talking)return false;closeWheel();if(menu)closeMenu();openMenu('save',()=>{setSaveMode('');saveSay('');});return true;}
+function fileName(){const d=new Date(),p=n=>String(n).padStart(2,'0');return 'pale-keeper-save-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.json';}
+function download(){try{const url=URL.createObjectURL(new Blob([saveText.value],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=fileName();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);return true;}catch{return false;}}
+function exportSave(){setSaveMode('export');saveText.value=JSON.stringify(saveData(),null,1);
+ saveSay(download()?'Download started. If no file appears, use Copy text.':'Downloads are blocked here. Use Copy text.',true);}
+async function copySave(){let ok=false;try{await navigator.clipboard.writeText(saveText.value);ok=true;}catch{}
+ if(!ok){saveText.focus();saveText.select();try{ok=document.execCommand('copy');}catch{}}
+ saveSay(ok?'Save text copied.':'Copy is blocked. The text is selected: copy it by hand.',ok);}
+function importSave(text){const r=readSave(text);
+ if(!r.ok){saveSay(r.error+' Your current game is unchanged.');return false;}
+ const before=saveData();
+ try{if(menu)closeMenu();applySave(r.data);}catch(err){console.warn('Import failed.',err);applySave(normalize(before).data);openSaves();saveSay('That save could not be applied. Your current game is unchanged.');return false;}
+ holdSave=false;const kept=autosave('import');toast(kept?'Save imported.':'Save imported, but it could not be stored here.',!kept);return true;}
+$('bagSaves').addEventListener('click',openSaves);
+$('saveNow').addEventListener('click',()=>{setSaveMode('');const ok=saveGame(true);renderSave();saveSay(ok?'Saved.':'Could not save here. Export keeps a copy.',ok);});
+$('saveLoad').addEventListener('click',()=>{const r=loadStored();if(!r){saveSay('There is no readable save to load.');return;}closeMenu();applySave(r.data);toast('Save loaded.');});
+$('saveExport').addEventListener('click',exportSave);
+$('saveImport').addEventListener('click',()=>{setSaveMode('import');saveSay('Choose a file or paste the text. Loading replaces your current game.',true);saveText.focus();});
+$('saveCopy').addEventListener('click',copySave);
+$('saveDownload').addEventListener('click',()=>saveSay(download()?'Download started.':'Downloads are blocked here. Use Copy text.',true));
+$('saveApply').addEventListener('click',()=>importSave(saveText.value));
+$('savePick').addEventListener('click',()=>{saveFile.value='';saveFile.click();});
+saveFile.addEventListener('change',()=>{const f=saveFile.files&&saveFile.files[0];if(!f)return;
+ if(f.size>200000){saveSay('That file is too large to be a save. Your current game is unchanged.');return;}
+ const rd=new FileReader();rd.onload=()=>{saveText.value=String(rd.result);importSave(saveText.value);};rd.onerror=()=>saveSay('That file could not be opened.');rd.readAsText(f);});
+$('saveClose').addEventListener('click',closeMenu);
+saveUI.addEventListener('pointerdown',e=>{if(e.target===saveUI){e.preventDefault();closeMenu();}});
+addEventListener('pagehide',()=>autosave('pagehide'));addEventListener('beforeunload',()=>{autosave('unload');});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)autosave('hidden');});
+loadGame();ready=true;
 let last=performance.now();
 function tick(now){
  const raw=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
