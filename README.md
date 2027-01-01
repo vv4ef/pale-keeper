@@ -8,6 +8,6 @@ A single-file toon action RPG built on Three.js.
 
 Build: `python3 src/build.py` (Python 3 only) writes `public/index.html`.
 
-Test: `cd tests && npm install && npx playwright install chromium`, then `npm test`. The tests build from `src/` into a temporary file, play it in a headless browser with drawing switched off, and check onboarding, settings, every quest, townsfolk routes, saves and screen layout. `public/` is not touched.
+Test: `cd tests && npm install && npx playwright install chromium`, then `npm test`. The tests build from `src/` into a temporary file, play it in a headless browser with drawing switched off, and check onboarding, settings, the day clock, every quest, townsfolk routes, saves and screen layout. `public/` is not touched.
 
 Deploy: `npx wrangler deploy` (settings in `wrangler.jsonc`).

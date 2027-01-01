@@ -93,6 +93,8 @@ body:not(.touch) #bSwipe::after{content:"Space"}body:not(.touch) #bDash::after{c
 .purse{display:flex;align-items:center;gap:6px;color:var(--accent);font-size:15px}
 .coin{display:inline-block;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#ffc43d 55%,#c98a12);border:2px solid #17122b}
 #zone{font-size:13px;font-weight:600}
+#goldRow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#hour{font-size:12px;color:var(--mute)}
 #bPotion{display:flex;align-items:center;justify-content:center;gap:3px}
 #bPotion svg{width:15px;height:15px;fill:#ff7a8a}
 #bPotion.ready{box-shadow:0 0 10px 2px #ff7a8a,0 4px 0 #17122b55}

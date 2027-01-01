@@ -7,7 +7,7 @@ test('townsfolk reach their spots at every hour without getting stuck', async ()
   try {
     for (let time = 0; time < 3; time++) {
       const folk = await g.run(time => {
-        const R = keeper.routines.list; keeper.combat.hero.root.position.set(0, 0, 52); keeper.setTimeOfDay(time);
+        const R = keeper.routines.list; keeper.clock.on = false; keeper.combat.hero.root.position.set(0, 0, 52); keeper.setTimeOfDay(time);
         const log = R.map(v => ({ name: v.name, last: v.state, arrived: 0, stuck: 0, miss: 0 }));
         for (let i = 0; i < 60 * 150; i++) {
           __step(1);

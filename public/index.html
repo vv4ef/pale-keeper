@@ -211,6 +211,8 @@ body:not(.touch) #bSwipe::after{content:"Space"}body:not(.touch) #bDash::after{c
 .purse{display:flex;align-items:center;gap:6px;color:var(--accent);font-size:15px}
 .coin{display:inline-block;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#ffc43d 55%,#c98a12);border:2px solid #17122b}
 #zone{font-size:13px;font-weight:600}
+#goldRow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#hour{font-size:12px;color:var(--mute)}
 #bPotion{display:flex;align-items:center;justify-content:center;gap:3px}
 #bPotion svg{width:15px;height:15px;fill:#ff7a8a}
 #bPotion.ready{box-shadow:0 0 10px 2px #ff7a8a,0 4px 0 #17122b55}
@@ -357,7 +359,7 @@ body.bossfight #banner{top:38%}
 <div id="notice" class="panel" role="status" hidden></div>
 <div id="toast" class="panel" role="status" hidden></div>
 <div id="saveUI" class="sheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="saveTitle"><h2 id="saveTitle">Save &amp; Load</h2><p id="saveInfo"></p><div class="saveRow"><button id="saveNow" class="panel">Save</button><button id="saveLoad" class="panel">Load</button><button id="saveExport" class="panel">Export JSON</button><button id="saveImport" class="panel">Import JSON</button></div><div id="saveBox" hidden><textarea id="saveText" aria-label="Save text" spellcheck="false" rows="7"></textarea><div class="saveRow"><button id="saveCopy" class="panel">Copy text</button><button id="saveDownload" class="panel">Download file</button><button id="savePick" class="panel">Choose file</button><button id="saveApply" class="panel">Load this text</button></div><input id="saveFile" type="file" accept=".json,application/json" hidden></div><p id="saveMsg" class="warn" role="status"></p><div class="foot"><button id="saveClose" class="panel">Close</button><button id="resetBag" class="quiet">New Game</button></div></div></div>
-<div id="setUI" class="sheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="setTitle"><h2 id="setTitle">Settings</h2><div id="setBody"><h3>Sound</h3><button id="mute" class="panel">Sound on</button><label class="slide"><span>Master</span><input id="volMaster" type="range" min="0" max="100" step="5"><output></output></label><label class="slide"><span>Effects</span><input id="volEffects" type="range" min="0" max="100" step="5"><output></output></label><label class="slide"><span>Outdoors</span><input id="volAmbience" type="range" min="0" max="100" step="5"><output></output></label><h3>Picture and combat</h3><div class="saveRow"><button id="gfx" class="panel">Graphics: Balanced</button><button id="comfort" class="panel">Combat Comfort: Full</button></div><h3>Help</h3><div class="saveRow"><button id="tips" class="panel">Tips: On</button><button id="tipsAgain" class="panel">Show tips again</button></div><h3>Controls</h3><dl id="keys"></dl></div><div class="foot"><button id="setClose" class="panel">Close</button><button id="setSaves" class="panel">Save &amp; Load</button></div></div></div>
+<div id="setUI" class="sheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="setTitle"><h2 id="setTitle">Settings</h2><div id="setBody"><h3>Sound</h3><button id="mute" class="panel">Sound on</button><label class="slide"><span>Master</span><input id="volMaster" type="range" min="0" max="100" step="5"><output></output></label><label class="slide"><span>Effects</span><input id="volEffects" type="range" min="0" max="100" step="5"><output></output></label><label class="slide"><span>Outdoors</span><input id="volAmbience" type="range" min="0" max="100" step="5"><output></output></label><h3>Game</h3><div class="saveRow"><button id="gfx" class="panel">Graphics: Balanced</button><button id="comfort" class="panel">Combat Comfort: Full</button><button id="dayClock" class="panel">Day clock: Running</button></div><h3>Help</h3><div class="saveRow"><button id="tips" class="panel">Tips: On</button><button id="tipsAgain" class="panel">Show tips again</button></div><h3>Controls</h3><dl id="keys"></dl></div><div class="foot"><button id="setClose" class="panel">Close</button><button id="setSaves" class="panel">Save &amp; Load</button></div></div></div>
 <div id="banner"></div>
 <div id="hint" class="panel gone" role="status"></div>
 <div id="guide" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 18-9-5-9 5z"/></svg></div>
@@ -380,7 +382,7 @@ body.bossfight #banner{top:38%}
 </div>
 <div id="over" hidden><div class="panel"><h2>The keeper fell</h2><p id="result"></p><p id="overHint"></p><button id="again" class="panel">Return to Oakhaven</button><br><button id="resetOver" class="quiet">New Game</button></div></div>
 <div id="shopUI" class="sheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="shopTitle"><h2 id="shopTitle"></h2><p id="shopLine"></p><div id="shopTop"><span class="purse"><i class="coin"></i><b id="shopGold">0</b></span><button id="tabBuy" class="panel" aria-pressed="true">Buy</button><button id="tabSell" class="panel" aria-pressed="false">Sell</button></div><div id="shopList"></div><p id="shopWarn" class="warn" role="status"></p><button id="shopClose" class="panel">Close</button></div></div>
-<div id="hud" class="panel"><div id="hpBar" role="meter" aria-label="Health" aria-valuemin="0"><i id="hpFill"></i><b id="hpText"></b></div><div class="purse" aria-label="Gold"><i class="coin"></i><b id="goldText">0</b></div><div id="lvRow"><b id="lvText">Lv 1</b><div id="xpBar"><i id="xpFill"></i></div></div><b id="zone"></b></div>
+<div id="hud" class="panel"><div id="hpBar" role="meter" aria-label="Health" aria-valuemin="0"><i id="hpFill"></i><b id="hpText"></b></div><div id="goldRow"><div class="purse" aria-label="Gold"><i class="coin"></i><b id="goldText">0</b></div><span id="hour">Morning</span></div><div id="lvRow"><b id="lvText">Lv 1</b><div id="xpBar"><i id="xpFill"></i></div></div><b id="zone"></b></div>
 <div id="tracker" class="panel" hidden><b id="trackName"></b><span id="trackGoal"></span></div>
 <div id="bossUI" class="panel" hidden><div class="bossHead"><b>Elder Brute</b><span id="bossPhase">Phase I</span></div><div id="bossBar"><i id="bossFill"></i><s></s><s></s></div></div>
 <div id="questUI" class="sheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="questTitle"><h2 id="questTitle">Quests</h2><small id="questChain"></small><p id="questText"></p><div id="questBody"></div><p id="questMsg" class="warn good" role="status"></p><div class="foot"><button id="questClose" class="panel">Close</button><button id="questShop" class="panel" hidden>Open Shop</button></div></div></div>
@@ -5904,7 +5906,11 @@ const TIMES=[
  {name:'Starry Night',sky:0x1d2752,near:30,far:170,hemi:0x9fb4f0,bounce:0x454d80,hemiI:1.15,sun:0xaec4ff,sunI:1.0,dir:[5,9,-3],lamp:0xfff0ad,lake:0x3f86b8,ground:0x45547e,player:4,fire:13,stars:1}];
 const COLORS=['sky','hemi','bounce','sun','lamp','lake','ground'],NUMBERS=['near','far','hemiI','sunI','player','fire','stars'];
 let routinesOn=false;
-const tod={index:0,k:1,from:{},to:{},fire:4};
+// the day runs by itself: seconds spent in each hour, and how long the light takes to turn
+const DAY=[240,150,210],TURN=20,CLOCK_KEY='paleKeeperDayClock',HOURS=['Morning','Dusk','Night'],
+ HOUR_NEWS=['Morning. Bram is back at his forge.','Dusk. The town is closing up.','Night falls. Pim takes the watch.'];
+let clockOn=true;try{clockOn=localStorage.getItem(CLOCK_KEY)!=='0';}catch{}
+const tod={index:0,k:1,t:0,span:2,cssK:1,from:{},to:{},fire:4};
 const now_={};for(const k of COLORS){now_[k]=new THREE.Color(TIMES[0][k]);tod.from[k]=new THREE.Color();tod.to[k]=new THREE.Color();}for(const k of NUMBERS)now_[k]=TIMES[0][k];now_.dir=new THREE.Vector3(...TIMES[0].dir);tod.from.dir=new THREE.Vector3();tod.to.dir=new THREE.Vector3();
 const playerLight=new THREE.PointLight(0xffc27a,0,11,1.4);scene.add(playerLight);
 const starPos=new Float32Array(220*3);for(let i=0;i<220;i++){const a=Math.random()*6.283,r=200,y=4+Math.random()*73;starPos.set([Math.cos(a)*r,y,Math.sin(a)*r],i*3);}
@@ -5913,13 +5919,18 @@ const stars=new THREE.Points(starGeo,noLine(new THREE.PointsMaterial({color:0xff
 function applyLight(){scene.background.copy(now_.sky);scene.fog.color.copy(now_.sky);scene.fog.near=now_.near;scene.fog.far=now_.far;
  hemi.color.copy(now_.hemi);hemi.groundColor.copy(now_.bounce);hemi.intensity=now_.hemiI;sun.color.copy(now_.sun);sun.intensity=now_.sunI;
  lit.color.copy(now_.lamp);lampGlass.color.copy(now_.lamp);lampHalo.color.copy(now_.lamp);lampHalo.opacity=.14+.46*now_.stars;lakeTint.color.copy(now_.lake);patchMat.color.copy(now_.ground);tod.fire=now_.fire;playerLight.intensity=now_.player;stars.material.opacity=now_.stars;stars.visible=now_.stars>.01;
- document.body.style.setProperty('--sky','#'+now_.sky.getHexString());}
-function setTimeOfDay(which,instant){const i=typeof which==='number'?((which%3)+3)%3:TIMES.findIndex(t=>t.name===which);if(i<0)return false;const t=TIMES[i];tod.index=i;tod.k=instant?1:0;
+ // the page colour behind the scene only needs a few steps, not one every frame
+ if(tod.k>=1||Math.abs(tod.k-tod.cssK)>=.05){tod.cssK=tod.k;document.body.style.setProperty('--sky','#'+now_.sky.getHexString());}}
+// by default townsfolk are placed at their new spots; the running clock has them walk there instead
+function setTimeOfDay(which,instant,span=2,walk=false){const i=typeof which==='number'?((which%3)+3)%3:TIMES.findIndex(t=>t.name===which);if(i<0)return false;const t=TIMES[i];tod.index=i;tod.k=instant?1:0;tod.t=0;tod.span=span;$('hour').textContent=HOURS[i];
  for(const k of COLORS){tod.from[k].copy(now_[k]);tod.to[k].setHex(t[k]);if(instant)now_[k].setHex(t[k]);}
  for(const k of NUMBERS){tod.from[k]=now_[k];tod.to[k]=t[k];if(instant)now_[k]=t[k];}
- tod.from.dir.copy(now_.dir);tod.to.dir.set(...t.dir);if(instant)now_.dir.set(...t.dir);applyLight();if(routinesOn)applySchedules(true);return true;}
+ tod.from.dir.copy(now_.dir);tod.to.dir.set(...t.dir);if(instant)now_.dir.set(...t.dir);applyLight();if(routinesOn)applySchedules(!walk);return true;}
+// held while a menu or a chat is open (the caller sees to that), after a fall, and during the boss fight
+function tickClock(dt){if(!clockOn||over||(boss.engaged&&boss.on&&!boss.dead))return;if((tod.t+=dt)<DAY[tod.index])return;
+ const next=(tod.index+1)%3;setTimeOfDay(next,false,TURN,true);notice(HOUR_NEWS[next]);}
 function updateLight(dt){const h=hero.root.position;playerLight.position.set(h.x,3.4,h.z+.3);stars.position.set(camera.position.x,0,camera.position.z);
- if(tod.k>=1)return;tod.k=Math.min(1,tod.k+dt/2);const k=tod.k*tod.k*(3-2*tod.k);
+ if(tod.k>=1)return;tod.k=Math.min(1,tod.k+dt/tod.span);const k=tod.k*tod.k*(3-2*tod.k);
  for(const n of COLORS)now_[n].lerpColors(tod.from[n],tod.to[n],k);for(const n of NUMBERS)now_[n]=tod.from[n]+(tod.to[n]-tod.from[n])*k;now_.dir.lerpVectors(tod.from.dir,tod.to.dir,k);applyLight();}
 
 // ================= HUD AND FRAME UPDATE =================
@@ -5936,7 +5947,7 @@ function updateHud(){
 function updatePassThree(dt,raw){
  if(noticeT>0&&(noticeT-=raw)<=0)noticeEl.hidden=true;
  if(!frozen()){for(const k in activeBuffs)activeBuffs[k]=Math.max(0,activeBuffs[k]-dt);
-  updateWildlife(dt);updateBolts(dt);updateLoot(dt);updateFishing(dt);updateCampsites(dt);}
+  updateWildlife(dt);updateBolts(dt);updateLoot(dt);updateFishing(dt);updateCampsites(dt);tickClock(dt);}
  updateLight(raw);updateFour(dt,raw);updateFive(dt);if((hudT-=raw)<=0){hudT=.1;updateHud();}}
 let hudT=0;
 function updateWildLabels(){for(const w of wildlife){if(w.on&&!w.dead&&w.state!=='graze'&&!(w.state==='flee'&&w.t<-1.2))showAt(w.badge,w.g.position.x,w.kind==='deer'?2.4:1.25,w.g.position.z,30);else if(!w.badge.hidden)w.badge.hidden=true;}}
@@ -6618,13 +6629,13 @@ function choosePackage(list,time){for(let i=list.length-1;i>=0;i--){const p=list
 function townRoute(fx,fz,tx,tz){const a=onDock(fx,fz),b=onDock(tx,tz);if(a&&b)return [[tx,tz]];const gx=DOCK.x1+1.3,gz=DOCK.z;
  if(b)return [...route(fx,fz,gx,gz),[tx,tz]];if(a)return [[gx,gz],...route(gx,gz,tx,tz)];return route(fx,fz,tx,tz);}
 const DOCK_Y=.085,standHeight=(x,z)=>onDock(x,z)?DOCK_Y:0;
-function applySchedules(snap){claimed.clear();
+function applySchedules(snap){claimed.clear();let turn=0;
  for(const v of SCHEDULED){const choice=choosePackage(SCHEDULES[v.name],tod.index),q=v.p.root.position;
   if(!choice){v.round=[[q.x,q.z,'idle',20]];v.routine='Taking a breather';}
   else{for(const id of choice.spots)claimed.add(id);v.round=choice.spots.map(id=>spotAt(id).slice());v.routine=choice.label;v.spotIds=choice.spots;}
   v.goal=0;v.leg=-1;v.path=null;v.stuck=v.took=0;v.retried=false;v.pause=0;v.saying=0;
   if(snap){const s=v.round[0];q.set(s[0],standHeight(s[0],s[1]),s[1]);v.state='act';v.left=s[3];v.p.fresh=true;v.g.rotation.y=s.length>4?Math.atan2(s[4]-s[0],s[5]-s[1]):v.g.rotation.y;syncStall(v);}
-  else{v.state='walk';}}}
+  else{v.state='walk';v.pause=.4+turn++*.9+Math.random();}}}
 // shopkeepers carry their shop with them
 function syncStall(v){if(v.shopkeeper){v.x=v.p.root.position.x;v.z=v.p.root.position.z;}}
 for(const s of SPECIALISTS){s.shopkeeper=true;s.pace=1.2;s.says=[''];s.say=1e9;SCHEDULED.push(s);}
@@ -6690,6 +6701,7 @@ function updateGuide(raw){if((guideTick-=raw)<=0){guideTick=.25;guideAt=newcomer
 
 const SLIDERS={master:$('volMaster'),effects:$('volEffects'),ambience:$('volAmbience')};
 function renderSettings(){for(const k in SLIDERS){const el=SLIDERS[k],v=Math.round(vol[k]*100);el.value=String(v);el.nextElementSibling.textContent=v+'%';}
+ $('dayClock').textContent='Day clock: '+(clockOn?'Running':'Held');$('dayClock').setAttribute('aria-pressed',String(clockOn));
  $('tips').textContent='Tips: '+(tipsOn?'On':'Off');$('tips').setAttribute('aria-pressed',String(tipsOn));}
 function openSettings(){if(over||talking)return false;if(menu==='settings'){closeMenu();return true;}closeWheel();if(menu)closeMenu();openMenu('settings');return true;}
 function setTips(on){tipsOn=!!on;tipNow=null;guideTick=0;quests.rev++;storeTips();renderSettings();}
@@ -6700,6 +6712,8 @@ for(const k in SLIDERS){const el=SLIDERS[k];el.addEventListener('input',()=>{set
 $('bSettings').addEventListener('click',e=>{openSettings();if(e.detail&&!menu)e.currentTarget.blur();});
 $('bagSettings').addEventListener('click',openSettings);
 $('setClose').addEventListener('click',closeMenu);$('setSaves').addEventListener('click',openSaves);
+function setClock(on){clockOn=!!on;try{localStorage.setItem(CLOCK_KEY,clockOn?'1':'0');}catch{}renderSettings();}
+$('dayClock').addEventListener('click',()=>setClock(!clockOn));
 $('tips').addEventListener('click',()=>setTips(!tipsOn));
 $('tipsAgain').addEventListener('click',()=>{resetTips(true);closeMenu();});
 
@@ -7228,7 +7242,7 @@ function saveData(){const p=hero.root.position,A=ally,F=familiar.root.position,f
   gold,inventory:{...resources},owned:{weapons:[...owned.weapons],armour:[...owned.armour],spells:[...owned.spells]},
   equipped:{...equipped},spellSlots:[...spellSlots],
   quest:questData(),
-  world:{time:tod.index,zone:zoneAt(p.x,p.z),
+  world:{time:tod.index,clock:r2(tod.t),zone:zoneAt(p.x,p.z),
    camps:campsites.map(c=>({x:r2(c.x),z:r2(c.z),a:r2(c.a),by:c.by||'keeper'})),
    nodes:RESOURCES.filter(n=>n.away>0).map(n=>({x:r2(n.x),z:r2(n.z),type:n.type,left:Math.ceil(n.away)})),
    foeCamps:CAMPS.map(c=>({name:c.name,timer:r2(Math.max(0,c.timer||0)),down:c.members.map((f,i)=>!f.on||f.dead?i:-1).filter(i=>i>=0)})).filter(c=>c.down.length),
@@ -7274,7 +7288,7 @@ function normalize(raw){
    xp:level>=MAX_LEVEL?0:whole(P.xp,xpNeed(level)-1),bossKills:whole(P.bossKills,99999),best:whole(P.best,999999),sneak:P.sneak===true,buffs},
   gold:whole(d.gold,999999),inventory:inv,owned:owns,equipped:{weapon,armour},spellSlots:[slot0,slot1],
   quest:questClean(d.quest),
-  world:{time:whole(W.time,2),
+  world:{time:whole(W.time,2),clock:within(W.clock,0,600,0),
    camps:listOf(W.camps).filter(c=>point(c)&&Number.isFinite(c.a)).slice(0,CAMP_CAP).map(c=>({x:c.x,z:c.z,a:c.a,by:pick(c.by,['keeper','follower'],'keeper')})),
    nodes:listOf(W.nodes).filter(point).slice(0,100).map(n=>({x:n.x,z:n.z,left:within(n.left,0,90,0)})),
    foeCamps:listOf(W.foeCamps).filter(c=>isObj(c)&&CAMPS.some(k=>k.name===c.name)).map(c=>({name:c.name,timer:within(c.timer,0,150,0),down:listOf(c.down).filter(i=>Number.isInteger(i)&&i>=0&&i<64)})),
@@ -7346,7 +7360,7 @@ function applySave(d){loading=true;try{
  equipped.weapon=d.equipped.weapon;equipped.armour=d.equipped.armour;spellSlots[0]=d.spellSlots[0];spellSlots[1]=d.spellSlots[1];
  mountWeapon();dressArmour();hp=P.hp===null?maxHp():Math.min(maxHp(),Math.max(1,P.hp));
  for(const k in activeBuffs)activeBuffs[k]=P.buffs[k];sneakToggle=P.sneak;
- setTimeOfDay(W.time,true);
+ setTimeOfDay(W.time,true);tod.t=Math.min(W.clock,DAY[tod.index]-1);
  const camps=W.camps.map(c=>{const tx=c.x+Math.sin(c.a)*2.3,tz=c.z+Math.cos(c.a)*2.3;
   if(campsites.length>=CAMP_CAP||!spotFor(c.x,c.z,.85)||!spotFor(tx,tz,1.2))return null;const s=pitchCamp(c.x,c.z,c.a);s.by=c.by;return s;});
  for(const n of W.nodes){if(n.left<=0)continue;const node=RESOURCES.find(o=>o.away<=0&&hyp(o.x-n.x,o.z-n.z)<.6);if(node){node.away=n.left;node.g.visible=false;}}
@@ -7721,7 +7735,7 @@ function tick(now){
  outline.render(scene,camera);
 }
 renderer.setAnimationLoop(tick);
-window.keeper={tips:{list:TIPS,get seen(){return [...tipsSeen];},get on(){return tipsOn;},get now(){return tipNow&&tipNow.id;},set:setTips,reset:resetTips,learn:did},settings:{open:openSettings,vol,setVolume,get buses(){return ac?{master,sfx:sfxBus,ambience:ambBus}:null;}},quests:{config:QUEST_CONFIG,state:quests,status:statusOf,accept:acceptQuest,turnIn:turnInQuest,pin:pinQuest,progress,open:openQuests,data:questData,clean:questClean,get error(){return turnInError;}},routines:{spots:SPOTS,schedules:SCHEDULES,list:SCHEDULED,spotAt,apply:applySchedules,markers},setGraphics,get graphics(){return gfx;},perf:{clutter,lampPool,nodes:RESOURCES,nodeChunks,sun,renderer,get fx(){return fx.length;}},combat:{setComfort,get comfort(){return comfort;},calm:()=>calmCombat(),glints,heroPush,get heroStop(){return heroStop;},get buffers(){return [bufSwipe,bufDash];},get shake(){return shake;},doSwipe,doDash,hurt,damage,aggro,skinsOf,get hero(){return hero;},get heroHp(){return hp;},set heroHp(v){hp=v;},get dodge(){return dodge;},get dashT(){return dashT;},get cd(){return cd;}},VILLAGERS,SPECIALISTS,HOLLOW,makeFigure,ally,familiar,setOrder,setStance,allyGive,allyTake,quickPing,openAlly,hurtAlly,allyStats,openWheel,closeWheel,ALLY_ROSTER,allyShots,sound:soundDebug,get level(){return hero_.level;},get xp(){return hero_.xp;},xpNeed,grantXp,setLevel,openBoard,boss,bossPhase,engageBoss:engage,spawnEnemy,adds,enemyBolts:ebolts,hazards:{rings,waves},get gold(){return gold;},set gold(v){gold=0;addGold(v);},WEAPONS,ARMOUR,SPELLS,POTIONS,equipped,owned,spellSlots,openShop,closeShop,buyItem,sellItem,equipWeapon,equipArmour,equipSpell,usePotion,castSpell,coins,saveGame,loadGame,resetSave,wildlife,loot,bolts,campsites,activeBuffs,get fishing(){return fishing&&fishing.state;},get timeOfDay(){return TIMES[tod.index].name;},setTimeOfDay,craftCamp,castFish,shootBolt,toggleInventory,cookMeal,scene,grid,CAMPS,SAFE,SPECIALISTS,VILLAGERS,RESOURCES,resources,interact,closeTalk,walkable,inSafe,get talking(){return !!talking;},get zone(){return zone;},get offer(){return offer.found?offer.verb:null;},cam,J,have,get audio(){return ac&&ac.state;},sfx,doSwipe,doStorm,doDash,restart,hurt,hero,foes,obstacles,damage,cd,renderer,goto:(x,z)=>{target=new THREE.Vector3(clampB(x),0,clampB(z));},get target(){return target;},get swing(){return swing;},get state(){return {hp,maxHp:maxHp(),combo,best,over,step,storm};}};
+window.keeper={clock:{lengths:DAY,get on(){return clockOn;},set on(v){setClock(v);},get t(){return tod.t;},set t(v){tod.t=+v||0;},get hour(){return tod.index;}},tips:{list:TIPS,get seen(){return [...tipsSeen];},get on(){return tipsOn;},get now(){return tipNow&&tipNow.id;},set:setTips,reset:resetTips,learn:did},settings:{open:openSettings,vol,setVolume,get buses(){return ac?{master,sfx:sfxBus,ambience:ambBus}:null;}},quests:{config:QUEST_CONFIG,state:quests,status:statusOf,accept:acceptQuest,turnIn:turnInQuest,pin:pinQuest,progress,open:openQuests,data:questData,clean:questClean,get error(){return turnInError;}},routines:{spots:SPOTS,schedules:SCHEDULES,list:SCHEDULED,spotAt,apply:applySchedules,markers},setGraphics,get graphics(){return gfx;},perf:{clutter,lampPool,nodes:RESOURCES,nodeChunks,sun,renderer,get fx(){return fx.length;}},combat:{setComfort,get comfort(){return comfort;},calm:()=>calmCombat(),glints,heroPush,get heroStop(){return heroStop;},get buffers(){return [bufSwipe,bufDash];},get shake(){return shake;},doSwipe,doDash,hurt,damage,aggro,skinsOf,get hero(){return hero;},get heroHp(){return hp;},set heroHp(v){hp=v;},get dodge(){return dodge;},get dashT(){return dashT;},get cd(){return cd;}},VILLAGERS,SPECIALISTS,HOLLOW,makeFigure,ally,familiar,setOrder,setStance,allyGive,allyTake,quickPing,openAlly,hurtAlly,allyStats,openWheel,closeWheel,ALLY_ROSTER,allyShots,sound:soundDebug,get level(){return hero_.level;},get xp(){return hero_.xp;},xpNeed,grantXp,setLevel,openBoard,boss,bossPhase,engageBoss:engage,spawnEnemy,adds,enemyBolts:ebolts,hazards:{rings,waves},get gold(){return gold;},set gold(v){gold=0;addGold(v);},WEAPONS,ARMOUR,SPELLS,POTIONS,equipped,owned,spellSlots,openShop,closeShop,buyItem,sellItem,equipWeapon,equipArmour,equipSpell,usePotion,castSpell,coins,saveGame,loadGame,resetSave,wildlife,loot,bolts,campsites,activeBuffs,get fishing(){return fishing&&fishing.state;},get timeOfDay(){return TIMES[tod.index].name;},setTimeOfDay,craftCamp,castFish,shootBolt,toggleInventory,cookMeal,scene,grid,CAMPS,SAFE,SPECIALISTS,VILLAGERS,RESOURCES,resources,interact,closeTalk,walkable,inSafe,get talking(){return !!talking;},get zone(){return zone;},get offer(){return offer.found?offer.verb:null;},cam,J,have,get audio(){return ac&&ac.state;},sfx,doSwipe,doStorm,doDash,restart,hurt,hero,foes,obstacles,damage,cd,renderer,goto:(x,z)=>{target=new THREE.Vector3(clampB(x),0,clampB(z));},get target(){return target;},get swing(){return swing;},get state(){return {hp,maxHp:maxHp(),combo,best,over,step,storm};}};
 }
 main().catch(e=>{console.error(e);$('err').hidden=false;});
 </script>
