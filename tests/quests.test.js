@@ -12,7 +12,7 @@ test('every quest and bounty can be accepted, finished and turned in', async () 
       const k = keeper, Q = k.quests, done = {};
       const finish = id => { done[id] = Q.status(id) === 'ready' && !!Q.turnIn(id); };
       const run = (id, act) => { if (Q.accept(id)) { act(); finish(id); } else done[id] = false; };
-      const feed = id => { for (const o of Q.config.find(q => q.id === id).objectives) if (o.type !== 'deliver') Q.progress(o.type, o.target === 'any' ? 'deer' : o.target, o.count, { x: 37, z: -47 }); else k.resources[o.target] += o.count; };
+      const feed = id => { for (const o of Q.config.find(q => q.id === id).objectives) if (o.type !== 'deliver') Q.progress(o.type, o.target === 'any' ? 'deer' : o.target, o.count, o.zone === 'woods' ? { x: 3, z: -45 } : { x: 37, z: -47 }); else k.resources[o.target] += o.count; };
       const camp = () => { for (const [x, z] of [[22, -2], [-24, 28], [36, 20], [-34, 40], [8, -20], [-40, 25]]) { tp(x, z); __step(20); k.resources.wood += 10; if (k.craftCamp()) { __step(90); return true; } } return false; };
 
       run('ch1', () => clearCamp('West meadow camp'));
@@ -43,10 +43,10 @@ test('every quest and bounty can be accepted, finished and turned in', async () 
         const b = k.boss; revive(b); tp(b.home.x, b.home.z + 4); k.engageBoss(); __step(150);
         for (let n = 0; n < 400 && !b.dead && b.on; n++) { safe(); b.invuln = 0; tp(b.g.position.x, b.g.position.z + 3); __t.damage(b, 2000, false, k.combat.hero.root.position, 0); __step(5); }
       });
-      for (const id of ['bram_hides', 'iolen_watch', 'wren_order', 'iolen_patrol', 'b_sweep', 'b_larder', 'b_shell', 'b_thorn', 'b_grudge']) run(id, () => feed(id));
+      for (const id of ['bram_hides', 'iolen_watch', 'wren_order', 'iolen_patrol', 'b_sweep', 'b_larder', 'b_shell', 'b_thorn', 'b_grudge', 'fern_lamps', 'fern_table', 'fern_flags', 'fern_supper']) run(id, () => feed(id));
       return { done, ids: Q.config.map(q => q.id) };
     });
-    assert.equal(results.ids.length, 19);
+    assert.equal(results.ids.length, 23);
     for (const id of results.ids) assert.equal(results.done[id], true, id);
     assert.deepEqual(g.errors, []);
   } finally { await g.close(); }

@@ -661,28 +661,28 @@ VILLAGERS.forEach(v=>{makeResident(v);v.goal=0;v.p.root.position.set(v.round[0][
 const HOLLOW={x:50,z:50,r:17};
 const NEIGHBOURS=[
  {name:'Maren',role:'Weaver',look:{skin:0xf3c6a2,top:0xa8577e,accent:0x86436a,trim:0xffd9a0,hair:0x5a2f2a,style:'bun',outfit:'dress',hat:'scarf',hatColor:0xe9b949},pace:1.2,
-  says:['Dry at last.','Mind the sheets.','Blue, I think.'],lines:['I dye with bramble skins. Do not tell Hew, he wanted them for pie.','Every blanket in Fernhollow started on my loom.'],
+  says:['Dry at last.','Mind the sheets.','Blue, I think.'],feast:'Your herbs took the dye beautifully.',lines:['I dye with bramble skins. Do not tell Hew, he wanted them for pie.','Every blanket in Fernhollow started on my loom.'],
   round:[[55,55.6,'hang',9,55,57],[52.6,47.6,'chat',7,53.8,47],[46.6,54,'sit',10,50,50],[55,55.6,'hang',7,55,57]]},
  {name:'Cob',role:'Woodcutter',look:{skin:0xd9a074,top:0x9a5a3c,accent:0x6b4352,trim:0xf0d9a0,pants:0x4a5068,hair:0x3b2a24,style:'short',outfit:'tunic',beard:0x3b2a24,hat:'cap',hatColor:0x3f6a58,wide:1.18,bare:true,size:1.07},pace:1.35,
-  says:['Good dry ash, this.','Heads up!','Stack it high.'],lines:['Fallen branches do me fine. I leave the living trees be.','A keeper with a lit staff never gets lost at dusk. Handy, that.'],
+  says:['Good dry ash, this.','Heads up!','Stack it high.'],feast:'I squared those boards myself. Sit on them gently.',lines:['Fallen branches do me fine. I leave the living trees be.','A keeper with a lit staff never gets lost at dusk. Handy, that.'],
   round:[[42.6,49.6,'chop',12,41.4,49.4],[46,45.5,'carry',2],[53,53,'carry',4,50,50],[46.8,47.4,'idle',4,50,50]]},
  {name:'Lissa',role:'Gardener',look:{skin:0xb97e5a,top:0x5f9a6a,accent:0x4a7a54,trim:0xfff1d0,pants:0x6b5448,hair:0x2a1f2e,style:'braid',outfit:'tunic',apron:0xc9a06a,hat:'straw'},pace:1.3,
-  says:['Grow, you.','Beans are up!','Slugs again.'],lines:['Sprouts are cousins of nothing in my beds, whatever Orla says.','Plant after the mill bell and the roots take faster.'],
+  says:['Grow, you.','Beans are up!','Slugs again.'],feast:'Every bean the slugs missed went in the pot.',lines:['Sprouts are cousins of nothing in my beds, whatever Orla says.','Plant after the mill bell and the roots take faster.'],
   round:[[55.6,46.2,'garden',11,56.6,45.4],[57,48.6,'garden',8,58,48],[50.6,52.2,'idle',3,50,50],[53.2,47.4,'chat',6,52.4,47.8]]},
  {name:'Hew',role:'Baker',look:{skin:0xf0c2a0,top:0xe8dcc4,accent:0xb65b4d,trim:0xb65b4d,pants:0x5a5068,hair:0x8a5a3c,style:'bald',outfit:'tunic',apron:0xfff6e4,beard:0x8a5a3c,wide:1.28},pace:1.05,
-  says:['Crust is singing.','Ten loaves!','Hot, hot.'],lines:['Come by at dawn. The first loaf goes to whoever is up.','Cob brings the ash, I bring the bread. Fair trade.'],
+  says:['Crust is singing.','Ten loaves!','Hot, hot.'],feast:'Two loaves a bench. Do not argue with the baker.',lines:['Come by at dawn. The first loaf goes to whoever is up.','Cob brings the ash, I bring the bread. Fair trade.'],
   round:[[43.8,56,'stir',12,42.6,56.6],[47.4,53.8,'carry',4,50,50],[48,47,'chat',6,46.8,47.4],[43.8,56,'stir',9,42.6,56.6]]},
  {name:'Orla',role:'Storyteller',look:{skin:0xe8bd9e,top:0x6a5a8c,accent:0x4f426e,trim:0xf0d9ff,hair:0xd8d2e4,style:'bob',outfit:'robe',cape:0x8a5a7a,size:.94},pace:.85,
-  says:['Once, long ago...','Sit a while.','Mm. Yes.'],lines:['Before the lantern keepers, the valley went dark at sunset. People sang to find each other.','The old courtyard was a garden once. Whatever grew there never stopped.'],
+  says:['Once, long ago...','Sit a while.','Mm. Yes.'],feast:'You see? Nobody sits alone at sunset now.',lines:['Before the lantern keepers, the valley went dark at sunset. People sang to find each other.','The old courtyard was a garden once. Whatever grew there never stopped.'],
   round:[[53.8,47,'read',16,50,50],[50,53,'idle',4,50,50],[46.6,54,'sit',12,50,50]]},
  {name:'Nib',role:'Errand runner',look:{skin:0xd29a72,top:0xe07a4f,accent:0x3f7f8c,trim:0xfff1d0,pants:0x3f5478,hair:0x6b3f34,style:'short',outfit:'tunic',size:.72},pace:3.6,
-  says:['Race you!','Found a beetle!','Coming through!'],lines:['I can run around the whole village before Hew says bread.','Is your spirit friend ticklish?'],
+  says:['Race you!','Found a beetle!','Coming through!'],feast:'I ran round the table eleven times!',lines:['I can run around the whole village before Hew says bread.','Is your spirit friend ticklish?'],
   round:[[47,45,'idle',1.5],[55,51,'wave',1.5],[49,57,'idle',1],[44,51,'garden',3],[52.6,46,'idle',1]]},
  {name:'Sela',role:'Fletcher',look:{skin:0x9a664a,top:0x3f6a8c,accent:0x34546e,trim:0xf0b954,pants:0x4a3f52,hair:0x1f1a28,style:'long',outfit:'coat',cape:0x5a8a6a},pace:1.55,
-  says:['Straight grain.','Nearly true.','Good feather.'],lines:['Bram sells the bows. I only make the arrows fly straight.','Your companion holds a shaft well. Better than most.'],
+  says:['Straight grain.','Nearly true.','Good feather.'],feast:'Good light to fletch by. I could stay out here all night.',lines:['Bram sells the bows. I only make the arrows fly straight.','Your companion holds a shaft well. Better than most.'],
   round:[[45.2,43.8,'hammer',10,44.4,42.8],[49.4,46.6,'idle',3,50,50],[58,53,'carry',4,59,54],[45.2,43.8,'sit',7,50,50]]},
  {name:'Dunn',role:'Lamplighter',look:{skin:0xe2ab82,top:0x56607a,accent:0xd9a441,trim:0xffd977,pants:0x343a52,hair:0xa8642f,style:'short',outfit:'coat',hat:'hood',hatColor:0x56607a,size:1.02},pace:1.4,
-  says:['Wick is trimmed.','Light by dusk.','All lit.'],lines:['Eight lamps, every evening. You carry a finer one than any of mine.','If the far road goes dim, follow the chimney smoke home.'],
+  says:['Wick is trimmed.','Light by dusk.','All lit.'],feast:'Two strings more to light. My favourite part of the day.',lines:['Eight lamps, every evening. You carry a finer one than any of mine.','If the far road goes dim, follow the chimney smoke home.'],
   round:[[44.5,45.5,'hang',4,44,44.8],[56,44.8,'hang',4,56.6,44.2],[57.5,55,'hang',4,58.2,55.6],[44,56.5,'idle',3,50,50],[50.8,47.8,'chat',6,50,50]]}];
 for(const v of NEIGHBOURS){makeResident(v);v.goal=0;v.p.root.position.set(v.round[0][0],0,v.round[0][1]);v.left=v.round[0][3]*(.3+Math.random());v.state='act';v.local=true;VILLAGERS.push(v);}
 
@@ -715,7 +715,7 @@ function updateResident(v,dt){const p=v.p,q=p.root.position,h=hero.root.position
  const spot=v.round[v.goal];
  if(v.pause>0){v.pause-=dt;}
  else if(close&&v.state==='walk'){}
- else if(v.state==='walk'){if(v.leg!==v.goal){freeSpot(spot);v.leg=v.goal;v.path=v.scheduled||v.shopkeeper?townRoute(q.x,q.z,spot[0],spot[1]):route(q.x,q.z,spot[0],spot[1]);v.hop=0;if(!v.retried){v.took=0;v.limit=hyp(spot[0]-q.x,spot[1]-q.z)/v.pace*2+12;}}
+ else if(v.state==='walk'){if(v.leg!==v.goal){freeSpot(spot);v.leg=v.goal;v.path=v.scheduled||v.shopkeeper?townRoute(q.x,q.z,spot[0],spot[1]):spot.length>6?[...route(q.x,q.z,spot[6],spot[7]),[spot[0],spot[1]]]:route(q.x,q.z,spot[0],spot[1]);v.hop=0;if(!v.retried){v.took=0;v.limit=hyp(spot[0]-q.x,spot[1]-q.z)/v.pace*2+12;}}
   const dx=spot[0]-q.x,dz=spot[1]-q.z,d=hyp(dx,dz);let next=v.path[v.hop];if(v.hop<v.path.length-1&&hyp(next[0]-q.x,next[1]-q.z)<.35)next=v.path[++v.hop];
   v.took+=dt;if(d<.3){v.state='act';v.left=spot[3]*(.8+Math.random()*.5);v.stuck=0;v.leg=-1;v.retried=false;}
   else{const px=q.x,pz=q.z,a=walkFoe(v,next[0],next[1],v.pace,dt);pushOut(q,.34);dryStep(q,px,pz);turnFigure(p,a,dt,9);walking=true;
@@ -751,7 +751,7 @@ function updateTown(dt){
  for(let i=0;i<SPECIALISTS.length;i++)updateResident(SPECIALISTS[i],dt);
  for(let i=0;i<VILLAGERS.length;i++)updateResident(VILLAGERS[i],dt);
  // neighbours give each other space
- for(let i=0;i<RESIDENTS.length;i++){const a=RESIDENTS[i];if(a.state!=='walk')continue;const q=a.p.root.position;for(let j=0;j<RESIDENTS.length;j++){if(i===j)continue;const r=RESIDENTS[j].p.root.position,dx=q.x-r.x,dz=q.z-r.z,d=hyp(dx,dz);
+ for(let i=0;i<RESIDENTS.length;i++){const a=RESIDENTS[i];if(a.state!=='walk')continue;const q=a.p.root.position;for(let j=0;j<RESIDENTS.length;j++){const b=RESIDENTS[j];if(i===j||(b.state==='act'&&b.round[b.goal].length>6))continue;const r=b.p.root.position,dx=q.x-r.x,dz=q.z-r.z,d=hyp(dx,dz);
    if(d<.85&&d>0){const push=(.85-d)*Math.min(1,dt*8);q.x+=dx/d*push;q.z+=dz/d*push;}}}
  updateSmoke(dt);}
 
@@ -1306,7 +1306,8 @@ function interact(){if(over||frozen()||fishing||casting||stormActive||storm>0||g
  if(offer.verb==='Read'){openBoard();return;}
  const who=offer.who,n=lineNo.get(who)||0;lineNo.set(who,n+1);
  talking={x:offer.x,z:offer.z,r:Math.min(offer.r,3),who};cancelSwipe();target=null;ptr=null;stick.set(0,0,0);for(const k in keys)keys[k]=false;
- $('talkName').textContent=who.name;$('talkRole').textContent=(who.role||'Villager')+(who.routine?' · '+who.routine:'');$('talkLine').textContent=who.local?who.lines[n%who.lines.length]:n%2?who.lines[(n>>1)%who.lines.length]:npcHint(who.name);
+ $('talkName').textContent=who.name;$('talkRole').textContent=(who.role||'Villager')+(who.routine?' · '+who.routine:'');const said=who.feast&&quests.done.has('fern_supper')?[who.feast,...who.lines||[]]:who.lines;
+ $('talkLine').textContent=who.local?said[n%said.length]:n%2?who.lines[(n>>1)%who.lines.length]:npcHint(who.name);
  if(who.p){const q=who.p.root.position;who.p.root.rotation.y=Math.atan2(hero.root.position.x-q.x,hero.root.position.z-q.z);hero.root.rotation.y=Math.atan2(q.x-hero.root.position.x,q.z-hero.root.position.z);if(who.pause!==undefined)who.pause=30;}
  talkEl.hidden=false;$('talkClose').focus();}
 function closeTalk(){if(!talking)return;if(talking.who.pause!==undefined)talking.who.pause=1;talking=null;talkEl.hidden=true;$('talkClose').blur();}
@@ -2197,9 +2198,14 @@ const QUEST_CONFIG=[
  npcJob('tansy_supper','Supper for the Fisher','quest','tansy','odo',[],'Silverpond Lake','Odo forgets to eat. Catch fish at Silverpond, grill one and take it to him.',[ob('fish','any',2,'Fish caught'),ob('cook','grilled',1,'Grilled at a camp'),ob('deliver','grilledFish',1,'Grilled Fish for Odo')],pay(60,80,{healthPotion:1})),
  npcJob('iolen_watch','The Northern Watch','quest','iolen','iolen',['ch1'],'Northern Ruins','Stock a potion from Wren, then thin whatever prowls near the ruins.',[ob('buy','healthPotion',1,'Potion bought'),ob('defeat','any',3,'Foes near the ruins',{zone:'ruins'})],pay(90,140,{hunterDraught:1})),
  npcJob('wren_order','Standing Herb Order','bounty','wren','wren',['wren_rack'],'Whispering Woods','Five fresh bundles of herbs, as often as you can spare them.',[ob('gather','herb',5,'Herbs gathered'),ob('deliver','herb',5,'Herbs to hand over')],pay(45,50),{mode:'rests',count:3}),
- npcJob('iolen_patrol','Quiet the Courtyard','bounty','iolen','iolen',['iolen_watch'],'Northern Ruins','Keep the ruins quiet. Four foes, then come and tell me.',[ob('defeat','any',4,'Foes near the ruins',{zone:'ruins'})],pay(85,120,{healthPotion:1}),{mode:'seconds',count:300})];
+ npcJob('iolen_patrol','Quiet the Courtyard','bounty','iolen','iolen',['iolen_watch'],'Northern Ruins','Keep the ruins quiet. Four foes, then come and tell me.',[ob('defeat','any',4,'Foes near the ruins',{zone:'ruins'})],pay(85,120,{healthPotion:1}),{mode:'seconds',count:300}),
+ // ---- Fernhollow: four tasks that end in a supper on the green
+ npcJob('fern_lamps','Lights for the Green','quest','dunn','dunn',[],'Fernhollow','Lamps all round the edge and a dark green in the middle. Bring timber for the posts and herbs for the wicks.',[ob('gather','herb',2,'Herbs for wicks'),ob('deliver','wood',4,'Wood for the posts')],pay(45,70,{healthPotion:1})),
+ npcJob('fern_table','A Long Table','quest','hew','hew',['fern_lamps'],'Fernhollow','A supper wants a table, and a table wants a full pot. Boards for the one, game for the other.',[ob('hunt','any',2,'Animals hunted'),ob('deliver','wood',5,'Wood for the boards')],pay(70,90,{hunterDraught:1})),
+ npcJob('fern_flags','Blue, I Think','quest','maren','maren',['fern_lamps'],'Whispering Woods','The green needs colour. I dye with what grows in the Woods, so bring me a good armful.',[ob('gather','herb',4,'Woods herbs',{zone:'woods'}),ob('deliver','herb',4,'Herbs for dye')],pay(60,90,{windTonic:1})),
+ npcJob('fern_supper','The Lantern Supper','quest','orla','orla',['fern_table','fern_flags'],'Fernhollow','The valley used to sing at sunset, so nobody sat alone. Make the East meadow safe and cook for the table, and we will do it again.',[ob('clear','East meadow camp',1,'East meadow cleared'),ob('cook','any',2,'Meals cooked at a camp')],pay(150,220,{healthPotion:2,windTonic:1}))];
 const QUEST_BY=Object.fromEntries(QUEST_CONFIG.map(q=>[q.id,q])),CHAPTERS=QUEST_CONFIG.filter(q=>/^ch\d$/.test(q.id));
-const GIVER_NAME={board:'the noticeboard',bram:'Bram',wren:'Wren',iolen:'Iolen',pim:'Pim',tansy:'Tansy',odo:'Odo'};
+const GIVER_NAME={board:'the noticeboard',bram:'Bram',wren:'Wren',iolen:'Iolen',pim:'Pim',tansy:'Tansy',odo:'Odo',dunn:'Dunn',hew:'Hew',maren:'Maren',orla:'Orla'};
 const quests={active:{},done:new Set(),cool:{},pinned:null,finished:0,rev:0};
 const chapterCount=()=>CHAPTERS.reduce((n,q)=>n+(quests.done.has(q.id)?1:0),0);
 const needsLeft=q=>q.needs.filter(id=>!quests.done.has(id));
@@ -2233,7 +2239,7 @@ function turnInQuest(id){turnInError='';if(over||statusOf(id)!=='ready')return f
  for(const k in r.items){const total=(after[k]??resources[k])+r.items[k];if(total>9999){turnInError='Your pack cannot hold more '+ITEMS[k].name+'. Make space, then turn in.';return false;}after[k]=total;}
  for(const k in after)resources[k]=after[k];addGold(r.gold);
  const text=rewardText(r);if(r.gear){const [kind,gear]=r.gear;if(owned[kind].has(gear))addGold(Math.round(ARMOUR[gear].price/2));else owned[kind].add(gear);}
- delete quests.active[id];if(q.kind==='quest')quests.done.add(id);else quests.cool[id]=q.refresh.count;quests.finished++;quests.rev++;
+ delete quests.active[id];if(q.kind==='quest')quests.done.add(id);else quests.cool[id]=q.refresh.count;quests.finished++;quests.rev++;feast.announce(id);
  if(quests.pinned===id)quests.pinned=Object.keys(quests.active)[0]||null;sfx('questDone');grantXp(r.xp);saveGame();return text;}
 function pinQuest(id){if(!quests.active[id])return false;quests.pinned=quests.pinned===id?null:id;quests.rev++;saveGame();return true;}
 function refreshed(id){delete quests.cool[id];quests.rev++;sfx('questFresh');notice(QUEST_BY[id].title+' is available again.');autosave('bounty');}
@@ -2255,7 +2261,7 @@ function questClean(raw){const o=objOf(raw),out={active:{},done:[],cool:{},pinne
 function loadQuests(d){const o=questClean(d);quests.active=o.active;quests.done=new Set(o.done);quests.cool=o.cool;quests.pinned=o.pinned;quests.finished=o.finished;quests.rev++;}
 
 // ---- where things are
-const residentBy=id=>SCHEDULED.find(v=>v.name.toLowerCase()===id);
+const residentBy=id=>RESIDENTS.find(v=>v.name.toLowerCase()===id);
 const giverPos=id=>id==='board'?BOARD:residentBy(id).p.root.position;
 // until the first task is turned in, the game points the way (only while tips are on)
 const newcomer=()=>tipsOn&&!quests.done.size&&!quests.finished,firstSteps=()=>newcomer()&&!Object.keys(quests.active).length;
@@ -2263,7 +2269,7 @@ function objectiveSpot(){const id=quests.pinned,q=id&&QUEST_BY[id];if(!q||!quest
  const o=q.objectives.find((g,i)=>have_(q,i)<g.count);
  if(o.type==='gather')return o.zone==='woods'?nearestOf(RESOURCES,n=>n.type===o.target&&n.away<=0&&inWoods(n)?n:null):nodeAt(o.target);
  if(o.type==='hunt'||(o.type==='deliver'&&o.target==='hide'))return beastAt();
- if(o.type==='fish')return lakeSpot;if(o.type==='deliver'&&o.target==='herb')return nodeAt('herb');
+ if(o.type==='fish')return lakeSpot;if(o.type==='deliver'&&(o.target==='herb'||o.target==='wood'))return nodeAt(o.target);
  if(o.type==='cook'||o.type==='rest'||o.type==='deliver')return nearestOf(campsites,c=>c);
  if(o.type==='clear')return o.target==='any'?liveCamp():campAt(o.target);if(o.type==='boss')return ARENA;
  if(o.type==='buy')return giverPos('wren');
@@ -2274,7 +2280,8 @@ const questUI=$('questUI'),questMsg=$('questMsg'),questList=$('questBody');
 const view={mode:'journal',who:null};
 const GREET={bram:['Steel is warm. What do you need?','Mind the sparks.','Off the anvil for now, but I can still help.'],wren:['Morning! The racks are hungry.','Dusk is the best time to draw from the fountain.','Quiet voices. The herbs are sleeping.'],
  iolen:['The pages stir when you pass.','The light turns gold, and so do my notes.','The mill keeps turning. So must we.'],pim:['All clear on my side.','Gates are fine. Mostly.','I am awake. Completely awake.'],
- tansy:['Fresh today!','Last of the peaches.','Come by in the morning.'],odo:['Quiet. They are biting.','A fair basket today.','The lake will keep till morning.']};
+ tansy:['Fresh today!','Last of the peaches.','Come by in the morning.'],odo:['Quiet. They are biting.','A fair basket today.','The lake will keep till morning.'],dunn:['I trim before noon.','Time to light up.','All lit. Mostly.'],
+ hew:['First loaf is yours.','The oven is still hot.','Bread rises while we sleep.'],maren:['A dry day. Good.','This light ruins my blues.','I dye by candle now.'],orla:['Sit a while.','This is the hour for stories.','Once, long ago...']};
 const el_=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;};
 function entry(q,status,at){const box=el_('div','','q'+(status==='ready'?' ready':'')),head=el_('b',q.title);
  if(q.kind==='bounty')head.appendChild(el_('em','Bounty','tag'));if(quests.pinned===q.id)head.appendChild(el_('em','Pinned','tag'));box.appendChild(head);
@@ -2319,7 +2326,7 @@ $('bQuests').addEventListener('click',()=>openQuests('journal'));
 const MARK_GEO={new:new THREE.OctahedronGeometry(.16).scale(1,1.5,1),ready:new THREE.TorusGeometry(.17,.05,8,20),busy:new THREE.SphereGeometry(.08,8,6)};
 const markMat=color=>noLine(new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,depthWrite:false,fog:false}));
 const MARK_MAT={new:markMat(0xffd257),ready:markMat(0x8ff6e6),busy:markMat(0xc9c2e8)};
-const markers=['board','bram','wren','iolen','pim','tansy','odo'].map(id=>{const m=new THREE.Mesh(MARK_GEO.new,MARK_MAT.new);m.visible=false;m.renderOrder=6;scene.add(m);return {id,m,state:null,at:null};});
+const markers=['board','bram','wren','iolen','pim','tansy','odo','dunn','hew','maren','orla'].map(id=>{const m=new THREE.Mesh(MARK_GEO.new,MARK_MAT.new);m.visible=false;m.renderOrder=6;scene.add(m);return {id,m,state:null,at:null};});
 let markT=0;
 function markState(id){let busy=false,fresh=false;for(let i=0;i<QUEST_CONFIG.length;i++){const q=QUEST_CONFIG[i];if(q.giver!==id&&q.turnIn!==id)continue;const s=statusOf(q.id);
   if(s==='ready'&&q.turnIn===id)return 'ready';if(s==='available'&&q.giver===id)fresh=true;else if(s==='active'&&q.turnIn===id)busy=true;}
@@ -2368,7 +2375,7 @@ function choosePackage(list,time){for(let i=list.length-1;i>=0;i--){const p=list
 function townRoute(fx,fz,tx,tz){const a=onDock(fx,fz),b=onDock(tx,tz);if(a&&b)return [[tx,tz]];const gx=DOCK.x1+1.3,gz=DOCK.z;
  if(b)return [...route(fx,fz,gx,gz),[tx,tz]];if(a)return [[gx,gz],...route(gx,gz,tx,tz)];return route(fx,fz,tx,tz);}
 const DOCK_Y=.085,standHeight=(x,z)=>onDock(x,z)?DOCK_Y:0;
-function applySchedules(snap){claimed.clear();let turn=0;
+function applySchedules(snap){claimed.clear();let turn=0;gatherNeighbours(snap);
  for(const v of SCHEDULED){const choice=choosePackage(SCHEDULES[v.name],tod.index),q=v.p.root.position;
   if(!choice){v.round=[[q.x,q.z,'idle',20]];v.routine='Taking a breather';}
   else{for(const id of choice.spots)claimed.add(id);v.round=choice.spots.map(id=>spotAt(id).slice());v.routine=choice.label;v.spotIds=choice.spots;}
@@ -2379,6 +2386,17 @@ function applySchedules(snap){claimed.clear();let turn=0;
 function syncStall(v){if(v.shopkeeper){v.x=v.p.root.position.x;v.z=v.p.root.position.z;}}
 for(const s of SPECIALISTS){s.shopkeeper=true;s.pace=1.2;s.says=[''];s.say=1e9;SCHEDULED.push(s);}
 for(const v of VILLAGERS)if(!v.local){v.scheduled=true;SCHEDULED.push(v);}
+// the last two numbers are where to step in from, behind the bench, so nobody walks along a row of sitters
+const SEAT=(x,z)=>[x,z,'sit',40,x,55.6,x,z<55.6?z-.8:z+.8];
+const SUPPER={Orla:[[47.4,55.6,'chat',20,50.4,55.6]],Maren:[SEAT(49.2,54.65)],Hew:[SEAT(50.4,54.65)],Sela:[SEAT(51.6,54.65)],
+ Cob:[SEAT(49.2,56.55)],Lissa:[SEAT(50.4,56.55)],Dunn:[SEAT(51.6,56.55)],
+ Nib:[[53.6,54.6,'wave',3,50.4,55.6],[50.4,58.2,'idle',2,50.4,55.6],[47.6,53.6,'idle',2,50.4,55.6]]};
+for(const v of NEIGHBOURS){v.usual=v.round;v.routine='Fernhollow';}
+function gatherNeighbours(snap){const evening=quests.done.has('fern_supper')&&tod.index>0;let turn=0;
+ for(const v of NEIGHBOURS){const round=evening?SUPPER[v.name]:v.usual;v.routine=evening?'At the supper':'Fernhollow';
+  if(v.round===round)continue;v.round=round;v.goal=0;v.leg=-1;v.path=null;v.stuck=v.took=0;v.retried=false;
+  if(snap){const s=round[0],q=v.p.root.position;q.set(s[0],0,s[1]);v.state='act';v.left=s[3];v.pause=0;v.p.fresh=true;if(s.length>4)v.p.root.rotation.y=Math.atan2(s[4]-s[0],s[5]-s[1]);}
+  else{v.state='walk';v.pause=.4+turn++*.7+Math.random();}}}
 routinesOn=true;applySchedules(true);
 
 // ================= DIALOGUE THAT FOLLOWS THE STORY =================
@@ -3406,6 +3424,65 @@ function setGraphics(next){if(!Object.hasOwn(GFX,next))return gfx;gfx=next;const
 $('gfx').addEventListener('click',()=>{const k=Object.keys(GFX);setGraphics(k[(k.indexOf(gfx)+1)%k.length]);});
 setGraphics(gfx);updateNodes();
 function updatePerf(raw){updateNodes();updateLamps(raw);if((clutterT-=raw)<=0){clutterT=.2;updateClutter();}}
+// ================= THE LANTERN SUPPER =================
+// Each finished Fernhollow task adds its piece to the green. The pieces are built once, then switched on and off.
+const feast=(()=>{
+ const timber=toon(0x6d4634),wood=toon(0x9a6a45),cream=toon(0xfff1d6),rose=toon(0xb65b4d),crust=toon(0xd99a55),iron=toon(0x3a2f45),cord=toon(0x3a2f45,false);
+ const box=(w,h,d,m,x,y,z,p)=>mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z,p);
+ const halos=(g,pts)=>{const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pts.flat(),3));g.add(new THREE.Points(geo,lampHalo));};
+ const POSTS=[[45.2,45.8],[54.8,45.8],[54.8,54.2],[45.2,54.2]],[NW,NE,SE,SW]=POSTS;
+ // a line slung between two posts: where it is a share k of the distance across
+ const along=(a,b,k,top=3.5)=>[a[0]+(b[0]-a[0])*k,top-1.8*k*(1-k),a[1]+(b[1]-a[1])*k];
+ const slung=(g,a,b,top)=>{for(let i=0;i<8;i++){const p=along(a,b,i/8,top),q=along(a,b,(i+1)/8,top);box(.03,.03,Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2]),cord,(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2,g).lookAt(q[0],q[1],q[2]);}};
+ // posts, with lanterns strung all the way round
+ const lamps=new THREE.Group(),hung=[];
+ for(const [x,z] of POSTS){box(.14,3.6,.14,timber,x,1.8,z,lamps);mesh(new THREE.SphereGeometry(.12,8,6),wood,x,3.66,z,lamps);}
+ for(const [a,b] of [[NW,NE],[NE,SE],[SE,SW],[SW,NW]]){slung(lamps,a,b);for(const k of [.2,.4,.6,.8]){const [x,y,z]=along(a,b,k);hung.push([x,y-.25,z]);mesh(new THREE.ConeGeometry(.18,.14,8),iron,x,y-.09,z,lamps);}}
+ bake(lamps);const globe=new THREE.SphereGeometry(.15,8,6);lamps.add(new THREE.Mesh(joined(hung.map(p=>[globe,...p])),lit));halos(lamps,hung);
+ // bunting below them on the near and far sides, where it faces the usual camera
+ const flags=new THREE.Group(),pennant=new THREE.BufferGeometry();
+ pennant.setAttribute('position',new THREE.Float32BufferAttribute([-.19,0,0,.19,0,0,0,-.42,0],3));pennant.setAttribute('normal',new THREE.Float32BufferAttribute([0,0,1,0,0,1,0,0,1],3));
+ const hues=[0x5a7fd0,0xffd36b,0xf48ac0,0xfff1d6].map(c=>sided(toon(c,false)));let n=0;
+ for(const [a,b] of [[NW,NE],[SW,SE]]){slung(flags,a,b,2.8);for(let i=1;i<14;i++){const [x,y,z]=along(a,b,i/14,2.8);mesh(pennant,hues[n++%4],x,y-.02,z,flags);}}
+ bake(flags);
+ // the long table, its benches and the spread
+ const table=new THREE.Group();
+ box(4.2,.1,1.05,wood,50.4,.86,55.6,table);box(3.4,.03,.6,rose,50.4,.925,55.6,table);
+ for(const x of [48.5,52.3])for(const z of [55.18,56.02])box(.12,.82,.12,timber,x,.41,z,table);
+ for(const z of [54.65,56.55]){box(3.6,.09,.4,wood,50.4,.5,z,table);for(const x of [48.8,52])box(.1,.48,.34,timber,x,.24,z,table);}
+ for(const [x,z] of [[48.8,55.5],[50,55.75],[51.9,55.55]])mesh(new THREE.SphereGeometry(.14,10,7),crust,x,1.02,z,table).scale.set(1.7,.75,1);
+ for(const x of [49.2,50.4,51.6])for(const z of [55.27,55.93])mesh(new THREE.CylinderGeometry(.14,.09,.08,10),cream,x,.98,z,table);
+ mesh(new THREE.SphereGeometry(.24,10,8),iron,51.1,1.12,55.6,table).scale.y=.8;
+ bake(table);
+ // candles, and a great lantern over the well
+ const supper=new THREE.Group(),flames=[[49.4,1.2,55.55],[50.55,1.2,55.5],[52.3,1.2,55.6]],great=[50,3.16,50];
+ for(const [x,,z] of flames)mesh(new THREE.CylinderGeometry(.04,.05,.22,8),cream,x,1.02,z,supper);
+ mesh(new THREE.ConeGeometry(.44,.26,8),iron,50,3.56,50,supper);mesh(new THREE.CylinderGeometry(.3,.3,.08,8),iron,50,2.82,50,supper);
+ bake(supper);const flame=new THREE.SphereGeometry(.05,6,5);
+ supper.add(new THREE.Mesh(joined([...flames.map(p=>[flame,...p]),[new THREE.SphereGeometry(.32,12,10),...great]]),lit));halos(supper,[...flames,great]);
+ // what each task switches on; `rise` is how far a piece climbs out of the ground when it is first earned
+ const STAGES={
+  fern_lamps:{g:lamps,solid:POSTS.map(([x,z])=>[x,z,.16]),lamps:[[50,3,45.8],[50,3,54.2]],rise:3.8,news:'Lanterns go up over the green. Hew and Maren have plans too.'},
+  fern_table:{g:table,solid:[48.8,49.6,50.4,51.2,52].map(x=>[x,55.6,.45]),lamps:[],rise:1.5,news:'A long table now stands on the green.'},
+  fern_flags:{g:flags,solid:[],lamps:[],rise:0,news:'Bunting flies over the green.'},
+  fern_supper:{g:supper,solid:[],lamps:[great,[50.5,1.6,55.6]],rise:0,news:'The Lantern Supper is on. Fernhollow will eat together each evening.'}};
+ for(const s of Object.values(STAGES)){Object.assign(s,{on:false,up:1,blocks:[],sources:[]});s.g.visible=false;
+  s.g.traverse(o=>{if(o===s.g)return;if(o.isMesh&&o.material.isMeshToonMaterial){o.receiveShadow=true;o.castShadow=s.rise>0;}o.updateMatrix();o.matrixAutoUpdate=false;});scene.add(s.g);}
+ const show=(s,on)=>{s.on=on;s.g.visible=on;s.g.position.y=0;s.up=1;
+  if(on){s.blocks=s.solid.map(([x,z,r])=>addObstacle(x,z,r));s.sources=s.lamps.map(([x,y,z])=>({x,y,z,camp:null}));lampSources.push(...s.sources);}
+  else{s.blocks.forEach(removeObstacle);for(const o of s.sources)lampSources.splice(lampSources.indexOf(o),1);s.blocks=[];s.sources=[];}
+  sunKey='';};
+ const sync=()=>{for(const id in STAGES){const on=quests.done.has(id);if(on!==STAGES[id].on)show(STAGES[id],on);}};
+ let rev=-1,news='';
+ return {get shown(){return Object.keys(STAGES).filter(id=>STAGES[id].on);},
+  // called on a turn-in only, so loading a save shows the pieces without ceremony
+  announce(id){const s=STAGES[id];if(!s)return;sync();if(s.rise)s.up=0,s.g.position.y=-s.rise;
+   news=s.news+((id==='fern_table'||id==='fern_flags')&&quests.done.has('fern_table')&&quests.done.has('fern_flags')?' Orla has something to say.':'');
+   if(id==='fern_supper')gatherNeighbours(false);},
+  update(dt){if(rev!==quests.rev){rev=quests.rev;sync();}
+   if(frozen())return;
+   for(const id in STAGES){const s=STAGES[id];if(s.up<1){s.up=Math.min(1,s.up+dt/1.2);s.g.position.y=-s.rise*(1-s.up)**2;sunKey='';}}
+   if(news){notice(news);noticeT=4.5;news='';sfx('camp');for(const [x,z] of [...POSTS,[50.4,55.6]])dust(new THREE.Vector3(x,.1,z),8,1.2);}}};})();
 loadGame();ready=true;
 // someone who was already playing before tips existed has no use for the basics
 if(tipsFresh&&(hero_.xp>0||hero_.level>1||gold>0||quests.finished>0||Object.keys(quests.active).length)){for(const t of TIPS)tipsSeen.add(t.id);storeTips();}
@@ -3470,10 +3547,10 @@ function tick(now){
  if(zoneEl.textContent!==zone)zoneEl.textContent=zone;const cs=campStatus();if(campEl.textContent!==cs)campEl.textContent=cs;
   const c=combo>1?'Combo ×'+combo:'';if(comboEl.textContent!==c)comboEl.textContent=c;
  updateTips(raw);updateGuide(raw);
- combatFx(raw);seatActors();updateMarkers(raw);updatePerf(raw);updateShadows();
+ combatFx(raw);seatActors();updateMarkers(raw);feast.update(raw);updatePerf(raw);updateShadows();
  outline.render(scene,camera);
 }
 renderer.setAnimationLoop(tick);
-window.keeper={clock:{lengths:DAY,get on(){return clockOn;},set on(v){setClock(v);},get t(){return tod.t;},set t(v){tod.t=+v||0;},get hour(){return tod.index;}},tips:{list:TIPS,get seen(){return [...tipsSeen];},get on(){return tipsOn;},get now(){return tipNow&&tipNow.id;},set:setTips,reset:resetTips,learn:did},settings:{open:openSettings,vol,setVolume,get buses(){return ac?{master,sfx:sfxBus,ambience:ambBus}:null;}},quests:{config:QUEST_CONFIG,state:quests,status:statusOf,accept:acceptQuest,turnIn:turnInQuest,pin:pinQuest,progress,open:openQuests,data:questData,clean:questClean,get error(){return turnInError;}},routines:{spots:SPOTS,schedules:SCHEDULES,list:SCHEDULED,spotAt,apply:applySchedules,markers},setGraphics,get graphics(){return gfx;},perf:{clutter,lampPool,nodes:RESOURCES,nodeChunks,sun,renderer,get fx(){return fx.length;}},combat:{setComfort,get comfort(){return comfort;},calm:()=>calmCombat(),glints,heroPush,get heroStop(){return heroStop;},get buffers(){return [bufSwipe,bufDash];},get shake(){return shake;},doSwipe,doDash,hurt,damage,aggro,skinsOf,get hero(){return hero;},get heroHp(){return hp;},set heroHp(v){hp=v;},get dodge(){return dodge;},get dashT(){return dashT;},get cd(){return cd;}},VILLAGERS,SPECIALISTS,HOLLOW,makeFigure,ally,familiar,setOrder,setStance,allyGive,allyTake,quickPing,openAlly,hurtAlly,allyStats,openWheel,closeWheel,ALLY_ROSTER,allyShots,sound:soundDebug,get level(){return hero_.level;},get xp(){return hero_.xp;},xpNeed,grantXp,setLevel,openBoard,boss,bossPhase,engageBoss:engage,spawnEnemy,adds,enemyBolts:ebolts,hazards:{rings,waves},get gold(){return gold;},set gold(v){gold=0;addGold(v);},WEAPONS,ARMOUR,SPELLS,POTIONS,equipped,owned,spellSlots,openShop,closeShop,buyItem,sellItem,equipWeapon,equipArmour,equipSpell,usePotion,castSpell,coins,saveGame,loadGame,resetSave,wildlife,loot,bolts,campsites,activeBuffs,get fishing(){return fishing&&fishing.state;},get timeOfDay(){return TIMES[tod.index].name;},setTimeOfDay,craftCamp,castFish,shootBolt,toggleInventory,cookMeal,scene,grid,CAMPS,SAFE,SPECIALISTS,VILLAGERS,RESOURCES,resources,interact,closeTalk,walkable,inSafe,get talking(){return !!talking;},get zone(){return zone;},get offer(){return offer.found?offer.verb:null;},cam,J,have,get audio(){return ac&&ac.state;},sfx,doSwipe,doStorm,doDash,restart,hurt,hero,foes,obstacles,damage,cd,renderer,goto:(x,z)=>{target=new THREE.Vector3(clampB(x),0,clampB(z));},get target(){return target;},get swing(){return swing;},get state(){return {hp,maxHp:maxHp(),combo,best,over,step,storm};}};
+window.keeper={get feast(){return feast.shown;},clock:{lengths:DAY,get on(){return clockOn;},set on(v){setClock(v);},get t(){return tod.t;},set t(v){tod.t=+v||0;},get hour(){return tod.index;}},tips:{list:TIPS,get seen(){return [...tipsSeen];},get on(){return tipsOn;},get now(){return tipNow&&tipNow.id;},set:setTips,reset:resetTips,learn:did},settings:{open:openSettings,vol,setVolume,get buses(){return ac?{master,sfx:sfxBus,ambience:ambBus}:null;}},quests:{config:QUEST_CONFIG,state:quests,status:statusOf,accept:acceptQuest,turnIn:turnInQuest,pin:pinQuest,progress,open:openQuests,data:questData,clean:questClean,get error(){return turnInError;}},routines:{spots:SPOTS,schedules:SCHEDULES,list:SCHEDULED,spotAt,apply:applySchedules,markers},setGraphics,get graphics(){return gfx;},perf:{clutter,lampPool,nodes:RESOURCES,nodeChunks,sun,renderer,get fx(){return fx.length;}},combat:{setComfort,get comfort(){return comfort;},calm:()=>calmCombat(),glints,heroPush,get heroStop(){return heroStop;},get buffers(){return [bufSwipe,bufDash];},get shake(){return shake;},doSwipe,doDash,hurt,damage,aggro,skinsOf,get hero(){return hero;},get heroHp(){return hp;},set heroHp(v){hp=v;},get dodge(){return dodge;},get dashT(){return dashT;},get cd(){return cd;}},VILLAGERS,SPECIALISTS,HOLLOW,makeFigure,ally,familiar,setOrder,setStance,allyGive,allyTake,quickPing,openAlly,hurtAlly,allyStats,openWheel,closeWheel,ALLY_ROSTER,allyShots,sound:soundDebug,get level(){return hero_.level;},get xp(){return hero_.xp;},xpNeed,grantXp,setLevel,openBoard,boss,bossPhase,engageBoss:engage,spawnEnemy,adds,enemyBolts:ebolts,hazards:{rings,waves},get gold(){return gold;},set gold(v){gold=0;addGold(v);},WEAPONS,ARMOUR,SPELLS,POTIONS,equipped,owned,spellSlots,openShop,closeShop,buyItem,sellItem,equipWeapon,equipArmour,equipSpell,usePotion,castSpell,coins,saveGame,loadGame,resetSave,wildlife,loot,bolts,campsites,activeBuffs,get fishing(){return fishing&&fishing.state;},get timeOfDay(){return TIMES[tod.index].name;},setTimeOfDay,craftCamp,castFish,shootBolt,toggleInventory,cookMeal,scene,grid,CAMPS,SAFE,SPECIALISTS,VILLAGERS,RESOURCES,resources,interact,closeTalk,walkable,inSafe,get talking(){return !!talking;},get zone(){return zone;},get offer(){return offer.found?offer.verb:null;},cam,J,have,get audio(){return ac&&ac.state;},sfx,doSwipe,doStorm,doDash,restart,hurt,hero,foes,obstacles,damage,cd,renderer,goto:(x,z)=>{target=new THREE.Vector3(clampB(x),0,clampB(z));},get target(){return target;},get swing(){return swing;},get state(){return {hp,maxHp:maxHp(),combo,best,over,step,storm};}};
 }
 main().catch(e=>{console.error(e);$('err').hidden=false;});

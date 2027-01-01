@@ -7,7 +7,7 @@ const { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 
 // internals the tests need, added to the test copy only
-const HOOK = 'window.__t={outline,renderer,camera,scene,damage,fishPress,restAtCamp,inWoods,get fish(){return fishing;},get menu(){return menu;}};window.keeper={';
+const HOOK = 'window.__t={outline,renderer,camera,scene,damage,fishPress,restAtCamp,inWoods,blockedAt,walkable,NEIGHBOURS,get fish(){return fishing;},get menu(){return menu;}};window.keeper={';
 
 let built = null;
 function build() {
