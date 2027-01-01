@@ -919,13 +919,26 @@ function number(pos,text,big,cls){const el=document.createElement('div');el.clas
 // every sound is synthesized here; the context starts on the first press
 let ac=null,master=null,noise=null,muted=false,lastHit=0;
 try{muted=localStorage.getItem('paleKeeperMuted')==='1';}catch{}
+const VOLUME_KEY='paleKeeperVolume',vol={master:1,effects:1,ambience:1};
+try{const v=JSON.parse(localStorage.getItem(VOLUME_KEY));for(const k in vol)if(Number.isFinite(v?.[k]))vol[k]=Math.min(1,Math.max(0,v[k]));}catch{}
+let sfxBus=null,ambBus=null;
+const masterLevel=()=>muted||document.hidden?0:.5*vol.master;
+function setVolume(k,v){if(!Object.hasOwn(vol,k)||!Number.isFinite(v))return;vol[k]=Math.min(1,Math.max(0,v));
+ if(master){const t=ac.currentTime;master.gain.setTargetAtTime(masterLevel(),t,.03);sfxBus.gain.setTargetAtTime(vol.effects,t,.03);ambBus.gain.setTargetAtTime(vol.ambience,t,.03);}
+ try{localStorage.setItem(VOLUME_KEY,JSON.stringify(vol));}catch{}}
+// tips already shown or already learned; kept apart from the save so New Game can clear them
+const TIPS_KEY='paleKeeperTips';
+let tipsOn=true,tipsSeen=new Set(),tipsFresh=true,walked=0,tipNow=null,tipTick=0;const tipAge={};
+try{const t=JSON.parse(localStorage.getItem(TIPS_KEY));if(t&&typeof t==='object'){tipsFresh=false;tipsOn=t.on!==false;if(Array.isArray(t.seen))tipsSeen=new Set(t.seen.filter(x=>typeof x==='string'));}}catch{}
+function storeTips(){try{localStorage.setItem(TIPS_KEY,JSON.stringify({on:tipsOn,seen:[...tipsSeen]}));}catch{}}
+function did(id){if(!tipsSeen.has(id)){tipsSeen.add(id);storeTips();}}
 function unlock(){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
- if(!ac){ac=new C();master=ac.createGain();master.gain.value=muted?0:.5;const comp=ac.createDynamicsCompressor();comp.threshold.value=-10;comp.knee.value=8;comp.ratio.value=12;comp.attack.value=.003;comp.release.value=.2;
+ if(!ac){ac=new C();master=ac.createGain();master.gain.value=muted?0:.5*vol.master;sfxBus=ac.createGain();sfxBus.gain.value=vol.effects;sfxBus.connect(master);ambBus=ac.createGain();ambBus.gain.value=vol.ambience;ambBus.connect(master);const comp=ac.createDynamicsCompressor();comp.threshold.value=-10;comp.knee.value=8;comp.ratio.value=12;comp.attack.value=.003;comp.release.value=.2;
   const trim=ac.createGain();trim.gain.value=.85;master.connect(comp);comp.connect(trim);trim.connect(ac.destination);
   noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
  if(ac.state!=='running')ac.resume().then(startAmbience).catch(()=>{});else startAmbience();}
 for(const t of ['pointerdown','pointerup','touchend','keydown'])addEventListener(t,unlock,true);
-function env(peak,t,attack,len){const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+len);g.connect(master);return g;}
+function env(peak,t,attack,len){const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+len);g.connect(sfxBus);return g;}
 let wind=null;
 function stopWind(){if(!wind)return;const w=wind;wind=null;w.out.disconnect();for(const n of w.nodes)try{n.stop();}catch{}}
 function tone(type,f0,f1,len,peak,delay=0){f0*=pitchVar;f1*=pitchVar;const t=ac.currentTime+delay,o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len);const g=env(peak,t,.008,len);o.connect(g);o.onended=()=>{o.disconnect();g.disconnect();};o.start(t);o.stop(t+len+.05);}
@@ -985,7 +998,7 @@ let pitchVar=1;
 const VARIED=new Set(['quest','questTick','questReady','questDone','questFresh','whoosh','thwack','thud','crit','armourhit','dodge','slip','tell','shellhit','petal','ebolt']),lastSound={},MIN_GAP={questTick:.35,thwack:.05,crit:.07,armourhit:.07,shellhit:.06,tell:.2};
 function sfx(name){if(!ac||muted||ac.state!=='running')return;const gap=MIN_GAP[name];if(gap){if(ac.currentTime-(lastSound[name]??-9)<gap)return;lastSound[name]=ac.currentTime;}
  pitchVar=VARIED.has(name)?1+(Math.random()*2-1)*.08:1;SOUNDS[name]();pitchVar=1;}
-function setMuted(m){muted=m;if(master)master.gain.value=m?0:.5;const b=$('mute');b.textContent=m?'Sound off':'Sound on';b.setAttribute('aria-pressed',String(m));try{localStorage.setItem('paleKeeperMuted',m?'1':'0');}catch{}}
+function setMuted(m){muted=m;if(master)master.gain.value=m?0:.5*vol.master;const b=$('mute');b.textContent=m?'Sound off':'Sound on';b.setAttribute('aria-pressed',String(m));try{localStorage.setItem('paleKeeperMuted',m?'1':'0');}catch{}}
 setMuted(muted);
 $('mute').addEventListener('click',e=>{setMuted(!muted);if(e.detail)e.currentTarget.blur();});
 
@@ -1020,7 +1033,7 @@ const takenShare=()=>(1-ARMOUR[equipped.armour].guard)*(1-Math.min(.21,.015*(her
 const equipped={weapon:'lantern',armour:'traveler'},owned={weapons:new Set(['lantern']),armour:new Set(['traveler']),spells:new Set(['tornado'])},spellSlots=['tornado',null];
 const maxHp=()=>ARMOUR[equipped.armour].hp+10*(hero_.level-1);
 const critChance=base=>base+(activeBuffs.focus>0?.25:0);
-let hp=100,inv=0,dodge=0,dashT=0,over=false,combo=0,comboT=0,best=0,step=0,chainT=0,hintT=12;
+let hp=100,inv=0,dodge=0,dashT=0,over=false,combo=0,comboT=0,best=0,step=0,chainT=0;
 const cd={swipe:0,dash:0,storm:0,frost:0,flare:0,gale:0},CD={swipe:.3,dash:1.2,storm:5,frost:7,flare:6,gale:4.5};
 let casting=false,swipeRun=0,stormActive=false,stormRun=0;
 // anything that interrupts a swipe bumps the run number, so its delayed hit never fires
@@ -1112,7 +1125,7 @@ function updateFoes(dt){const h=hero.root.position,haven=inSafe(h.x,h.z);let att
 
 function stormHit(f){const c=Math.random()<critChance(0),base=48+Math.random()*16|0;strikeSpell=true;damage(f,c?base*1.6:base,c,hero.root.position,-4,.4,WEAPONS[equipped.weapon].dmg);strikeSpell=false;}
 function face(){let found=null,d=4;for(const f of foes){const x=f.g.position.distanceTo(hero.root.position)-f.rad+FR;if(live(f)&&x<d){d=x;found=f;}}if(found)hero.root.rotation.y=Math.atan2(found.g.position.x-hero.root.position.x,found.g.position.z-hero.root.position.z);}
-function doSwipe(){if(over||frozen()||wheelOpen||!confirmEl.hidden||fishing)return;if(casting||stormActive||storm>0||dashT>0||galeT>0){bufSwipe=BUFFER;return;}if(cd.swipe>0){bufSwipe=BUFFER;return;}bufSwipe=0;
+function doSwipe(){if(over||frozen()||wheelOpen||!confirmEl.hidden||fishing)return;if(casting||stormActive||storm>0||dashT>0||galeT>0){bufSwipe=BUFFER;return;}if(cd.swipe>0){bufSwipe=BUFFER;return;}bufSwipe=0;did('swipe');
  step=chainT>0?(step+1)%3:0;const last3=step===2;const W=WEAPONS[equipped.weapon],R=W.reach;swingDur=(last3?.42:.3)*W.pace;swing=swingDur;cd.swipe=CD.swipe=(last3?.65:.3)*W.pace;chainT=last3?0:.95*W.pace;face();
  const pos=hero.root.position.clone(),a=hero.root.rotation.y,dir=a-Math.PI/2,sign=step===1?-1:1,run=swipeRun;
  after(.09*W.pace,()=>{if(run!==swipeRun)return;sfx('whoosh');if(last3){swipe(pos,dir,2.7*R,0xfff4c0);swipe(pos,dir+Math.PI,2.7*R,0xffa640);shock(pos,3*R,0xffd36b);}else{swipe(pos,dir,1.9*R,0xfff4c0,0,sign);swipe(pos,dir,1.45*R,0xffa640,.03,sign);}
@@ -1121,11 +1134,11 @@ function doSwipe(){if(over||frozen()||wheelOpen||!confirmEl.hidden||fishing)retu
    const c=Math.random()<critChance(W.crit),base=(last3?180:90)+Math.random()*20|0;damage(f,c?base*2:base,c,pos,last3?11:5,last3?.5:0,W.dmg);landed=true;});
   if(landed){shake=last3?.3:.1;dust(new THREE.Vector3(pos.x+fx0*1.3,0,pos.z+fz0*1.3),3,.6);}});}
 const dashDir=new THREE.Vector3();
-function doDash(){if(over||frozen()||wheelOpen||!confirmEl.hidden)return;if(casting||stormActive||storm>0||galeT>0||cd.dash>0){bufDash=BUFFER;return;}bufDash=0;heroStop=0;cancelFishing();
+function doDash(){if(over||frozen()||wheelOpen||!confirmEl.hidden)return;if(casting||stormActive||storm>0||galeT>0||cd.dash>0){bufDash=BUFFER;return;}bufDash=0;heroStop=0;cancelFishing();did('dodge');
  cancelSwipe();
  readMove(dashDir);if(!dashDir.lengthSq())dashDir.set(Math.sin(hero.root.rotation.y),0,Math.cos(hero.root.rotation.y));dashDir.normalize();
  hero.root.rotation.y=Math.atan2(dashDir.x,dashDir.z);cd.dash=CD.dash;dashT=.18;dodge=DODGE_TIME;target=null;sfx('dodge');dust(hero.root.position,5,.8);}
-function doStorm(){if(over||frozen()||casting||stormActive||storm>0||cd.storm>0||dashT>0||galeT>0)return;cancelFishing();stormActive=true;const run=stormRun;cd.storm=CD.storm;hintT=Math.min(hintT,2);
+function doStorm(){if(over||frozen()||casting||stormActive||storm>0||cd.storm>0||dashT>0||galeT>0)return;cancelFishing();stormActive=true;const run=stormRun;cd.storm=CD.storm;
  // the live position, so the rune and the whirlwind travel together
  const pos=hero.root.position;cancelSwipe();casting=true;
  // the rune's outer ring is drawn at the finisher's real radius
@@ -1137,14 +1150,14 @@ function restart(){calmCombat();clearTimeout(againTimer);cancelSwipe();casting=f
  motion.speed=motion.capeV=motion.tailV=motion.spin=motion.sway=0;motion.cape=.1;motion.tail=.15;want.fill(0);have.fill(0);bannered.clear();bannerClock=zoneT=0;resetPassThree();resetBoss();clearEnemyBolts();for(const f of foes)if(f.temp)dismiss(f);
  stopWind();closeTalk();queue.length=0;const bn=$('banner');bn.classList.remove('show');bn.textContent='';for(const e of fx)freeFx(e);fx.length=0;for(const n of nums)n.el.remove();nums.length=0;
  for(const f of foes)if(live(f)&&f.state!=='idle'&&f.state!=='spawn'){f.g.scale.setScalar(1);f.hp=f.max;f.state='return';f.near=1e9;f.stuck=0;f.b.position.y=0;f.skin.emissive.setScalar(0);f.hit=0;f.v.set(0,0,0);if(f.ai)restoreFoe(f);}
- hp=maxHp();for(const k in cd)cd[k]=0;inv=dodge=dashT=storm=swing=shake=freeze=combo=comboT=step=chainT=0;cd.swipe=cd.dash=cd.storm=0;queued=false;over=false;hintT=8;
+ hp=maxHp();for(const k in cd)cd[k]=0;inv=dodge=dashT=storm=swing=shake=freeze=combo=comboT=step=chainT=0;cd.swipe=cd.dash=cd.storm=0;queued=false;over=false;
  hero.root.position.set(SPAWN.x,0,SPAWN.z);hero.root.rotation.y=SPAWN.facing;camPos.copy(hero.root.position);motion.prev.copy(hero.root.position);motion.facing=SPAWN.facing;cam.yaw=cam.yawGoal=0;
  zone=pendingZone='Oakhaven';target=null;stick.set(0,0,0);for(const k in keys)keys[k]=false;$('over').hidden=true;$('again').blur();resetAlly();}
 
 const keys={},stick=new THREE.Vector3();
 function readMove(v){v.set((keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),0,(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0));if(!v.lengthSq())v.copy(stick);const s=Math.sin(cam.yaw),c=Math.cos(cam.yaw),x=v.x,z=v.z;v.set(x*c+z*s,0,z*c-x*s);return v;}
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
- if(e.target&&(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')){if(k==='escape')closeMenu();return;}
+ if(e.target&&(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')&&!(e.target.type==='range'&&k==='tab')){if(k==='escape')closeMenu();return;}
  if(k==='m'){if(!e.repeat)setMuted(!muted);return;}if(k==='0'){resetView();return;}if(over){if(k==='escape')closeConfirm();return;}
  if(!$('confirm').hidden){if(k==='escape')closeConfirm();return;}
  if(wheelOpen){if(k==='escape'){closeWheel();return;}if(k.startsWith('arrow')){e.preventDefault();pickWheel(wheelPick<0?0:(wheelPick+(k==='arrowleft'||k==='arrowup'?WHEEL.length-1:1))%WHEEL.length);return;}
@@ -1155,6 +1168,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=
  if(k==='tab'){if(over)return;e.preventDefault();if(menu||talking)stepFocus(menu?menuEl():talkEl,e.shiftKey?-1:1);else if(!e.repeat)toggleInventory();return;}
  if(k==='i'){e.preventDefault();if(!e.repeat)toggleInventory();return;}
  if(k==='j'){e.preventDefault();if(!e.repeat)toggleJournal();return;}
+ if(k==='o'||k==='h'){e.preventDefault();if(!e.repeat)openSettings();return;}
  if(menu){if(k.startsWith('arrow')){e.preventDefault();stepFocus(menuEl(),k==='arrowleft'||k==='arrowup'?-1:1);}
   else if(!e.repeat&&((k==='e'&&menu!=='bag')||(k==='c'&&menu==='camp'))){e.preventDefault();closeMenu();}
   // the keeper can stroll away from a shop, which closes it
@@ -1165,18 +1179,21 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=
  if(k==='e'){if(!e.repeat)interact();return;}
  if(k==='f'){if(!e.repeat)shootBolt(mouse.seen?cursorPoint(mouse.x,mouse.y):null);return;}
  if(k==='c'){if(!e.repeat)campButton();return;}
- if(k===' '){e.preventDefault();if(!e.repeat)doSwipe();}if(!e.repeat){if(k==='shift'||k==='k')doDash();if(k==='q'||k==='1')castSlot(0);if(k==='v'||k==='2')castSlot(1);if(k==='r')usePotion('healthPotion');if(k==='h')hintT=12;}if(k.startsWith('arrow'))e.preventDefault();});
+ if(k===' '){e.preventDefault();if(!e.repeat)doSwipe();}if(!e.repeat){if(k==='shift'||k==='k')doDash();if(k==='q'||k==='1')castSlot(0);if(k==='v'||k==='2')castSlot(1);if(k==='r')usePotion('healthPotion');}if(k.startsWith('arrow'))e.preventDefault();});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k]=false;if(k==='t')releaseWheel();});
 addEventListener('blur',()=>{rightTap=null;for(const k in keys)keys[k]=false;stick.set(0,0,0);ptr=null;fingers.clear();pinching=false;orbitX=null;});
 let target=null,stall=0,ptr=null;const ray=new THREE.Raycaster(),ground=new THREE.Plane(new THREE.Vector3(0,1,0),0),ndc=new THREE.Vector2();
 function setTarget(e,mark){const r=renderer.domElement.getBoundingClientRect();ray.setFromCamera(ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);const p=new THREE.Vector3();
  if(ray.ray.intersectPlane(ground,p)){p.x=clampB(p.x);p.z=clampB(p.z);target=p;stall=0;if(mark)shock(p,.7,0xffffff);}}
-function hints(touch){const t=touch?'Tap to move; drag to steer, lightly to sneak. Tap the prompt to talk, fish, gather or camp. Companion card: Orders and Gear. Pinch to zoom.'
- :'Move: WASD, arrow keys, or click. Space: swipe (chain three). Shift: dodge. Q or 1: spell one. V or 2: spell two. R: potion. F or right-click: bolt. Hold X: sneak. I or Tab: bag (Esc closes). J: quests. Companion: hold T for orders, G ping, Z stance, U gear. C: camp. E: talk, fish, gather. Wheel: zoom. Right-drag: turn. 0: reset view. M: sound.';$('hint').textContent=t;$('overHint').textContent=t;
+const CONTROLS={
+ keys:[['Move','WASD, arrows or click'],['Swipe','Space, three presses chain'],['Dodge','Shift'],['Bolt','F or right-click'],['Spells','Q or 1, V or 2'],['Potion','R'],['Sneak','Hold X'],['Talk, fish, gather','E'],['Camp','C'],['Bag','I or Tab'],['Quests','J'],['Settings','O or H'],['Rook','Hold T for orders, G ping, Z stance, U gear'],['View','Wheel zooms, right-drag turns, 0 resets'],['Sound','M'],['Close a panel','Esc']],
+ touch:[['Move','Tap the ground, or drag to steer'],['Sneak','Drag lightly, or use Sneak'],['Fight','Swipe, Dodge, Bolt and spells'],['Talk, fish, gather','Tap the prompt'],['Camp','Camp button'],['Bag and quests','Bag button'],['Rook','Orders and Gear on his card'],['View','Pinch to zoom']]};
+function hints(touch){const list=$('keys');list.textContent='';for(const [k,v] of CONTROLS[touch?'touch':'keys']){const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=v;list.append(a,b);}
+ $('overHint').textContent='Dodge as an enemy winds up, and keep a potion ready.';tipNow=null;
  // desktop readouts are display only: out of the tab order and hidden from assistive technology
  if(touch)$('acts').removeAttribute('aria-hidden');else $('acts').setAttribute('aria-hidden','true');
  for(const id of ['bSwipe','bDash','bBolt','bStorm','bSpell2'])$(id).tabIndex=touch?0:-1;}
-function stepFocus(el,next){const list=[...el.querySelectorAll('button:not(:disabled)')].filter(b=>!b.hidden);if(!list.length)return;const at_=list.indexOf(document.activeElement);
+function stepFocus(el,next){const list=[...el.querySelectorAll('button:not(:disabled),input[type=range]')].filter(b=>!b.hidden);if(!list.length)return;const at_=list.indexOf(document.activeElement);
  list[at_<0?(next>0?0:list.length-1):(at_+next+list.length)%list.length].focus();}
 function touchMode(){document.body.classList.add('touch');hints(true);}
 hints(false);if(matchMedia('(pointer:coarse)').matches)touchMode();
@@ -1262,7 +1279,7 @@ const resources={wood:0,herb:0,rawMeat:0,hide:0,commonFish:0,silverFish:0,golden
   else{for(let i=0;i<6;i++){const s=mesh(new THREE.ConeGeometry(.08,.42,5),leaf,Math.cos(i)*.14,.19,Math.sin(i)*.14,g);s.rotation.set(Math.sin(i)*.55,0,-Math.cos(i)*.55);}for(let i=0;i<3;i++)mesh(new THREE.OctahedronGeometry(.065),bud,Math.cos(i*2.1)*.17,.46,Math.sin(i*2.1)*.17,g);}
   const glow=mesh(floorQuad,flat(type==='wood'?0xffd36b:0x8dffd9,.55,true,softTex),0,.05,0,g);glow.scale.set(1.7,1,1.7);
   RESOURCES.push({type,x,z,g,glow,away:0});}}
-function collect(n){if(n.away>0)return;n.away=90;n.g.visible=false;gain(n.type);grantXp(minor(4));progress('gather',n.type,1,n);sfx('gather');number(n.g.position,'+1 '+(n.type==='wood'?'Wood':'Herbs'),false);}
+function collect(n){if(n.away>0)return;n.away=90;n.g.visible=false;gain(n.type);grantXp(minor(4));progress('gather',n.type,1,n);did('gather');sfx('gather');number(n.g.position,'+1 '+(n.type==='wood'?'Wood':'Herbs'),false);}
 function updateResources(dt){const h=hero.root.position;for(let i=0;i<RESOURCES.length;i++){const n=RESOURCES[i];
  if(n.away>0){if(!frozen())n.away-=dt;if(n.away<=0)n.g.visible=true;continue;}
  n.pulse=.4+.25*Math.sin(clock*2.6+i);
@@ -1393,7 +1410,7 @@ function dropLoot(at,type){let n=loot.find(o=>!o.on);
   n=oldest(loot);gain(n.type,n.count);if(n.type==='wood'||n.type==='herb')progress('gather',n.type,n.count,n.g.position);}
  dropSpot(at,tmpA);const {x,z}=tmpA;
  n.type=type;n.count=1;n.on=true;n.pull=false;n.age=0;n.g.position.set(x,0,z);n.main.material=n.extra.material=n.mats[type];n.halo.material.color.setHex(LOOT_TYPES[type].color);n.extra.visible=type==='wood'||type==='rawMeat';n.g.visible=true;}
-function takeLoot(n){n.on=false;n.pull=false;n.g.visible=false;gain(n.type,n.count);if(n.type==='wood'||n.type==='herb')progress('gather',n.type,n.count,n.g.position);sfx('gather');number(n.g.position,'+'+n.count+' '+LOOT_TYPES[n.type].name,false);}
+function takeLoot(n){n.on=false;n.pull=false;n.g.visible=false;gain(n.type,n.count);if(n.type==='wood'||n.type==='herb'){did('gather');progress('gather',n.type,n.count,n.g.position);}sfx('gather');number(n.g.position,'+'+n.count+' '+LOOT_TYPES[n.type].name,false);}
 function updateLoot(dt){const h=hero.root.position;for(let i=0;i<loot.length;i++){const n=loot[i];if(!n.on)continue;n.age+=dt;const p=n.g.position,d=flatDistance(p,h);
  if(!n.pull&&!over&&n.age>.5&&d<2.4)n.pull=true;
  if(n.pull){const sp=(7+n.age*2)*dt;if(d<=Math.max(.55,sp)){takeLoot(n);continue;}p.x+=(h.x-p.x)/d*sp;p.z+=(h.z-p.z)/d*sp;}
@@ -1523,7 +1540,7 @@ function fishPress(){if(!fishing)return false;
  if(fishing.state==='bite'){fishing.state='reel';fishing.t=0;fishing.mark=0;fishing.tick=0;biteEl.hidden=true;reelEl.hidden=false;sfx('reel');return true;}
  if(fishing.state==='reel'){finishReel(Math.abs(fishing.mark-.5));return true;}return false;}
 function finishReel(off){const type=off<=.04?'goldenFish':off<=.11?'silverFish':off<=.22?'commonFish':null;fishing.result=type;
- if(type){gain(type);grantXp(type==='goldenFish'?60:type==='silverFish'?24:minor(14));progress('fish',type);sfx(type==='goldenFish'?'golden':'catch');number(hero.root.position,'+1 '+ITEMS[type].name,type==='goldenFish');ripple(fishing.to.x,fishing.to.z,1.6);}
+ if(type){did('fish');gain(type);grantXp(type==='goldenFish'?60:type==='silverFish'?24:minor(14));progress('fish',type);sfx(type==='goldenFish'?'golden':'catch');number(hero.root.position,'+1 '+ITEMS[type].name,type==='goldenFish');ripple(fishing.to.x,fishing.to.z,1.6);}
  else{sfx('miss');notice('The fish slipped away.');ripple(fishing.to.x,fishing.to.z,1);}
  cancelFishing(true);return type;}
 function updateFishing(dt){
@@ -1568,7 +1585,7 @@ function craftCamp(){if(over||frozen()||fishing||casting||stormActive||storm>0||
  if(!place){notice('No clear ground for a camp here.');sfx('miss');return false;}
  resources.wood-=3;
  if(old){campsites.shift();for(const o of old.obstacles)removeObstacle(o);if(ally.camp===old)backToFollow('that camp was packed up.');notice('Your oldest camp was packed up.');}else notice('Camp pitched.');
- const c=pitchCamp(place.x,place.z,place.a,old);c.by='keeper';sfx('camp');dust(c.fire.position,10,1.6);progress('camp','any');saveGame();return true;}
+ const c=pitchCamp(place.x,place.z,place.a,old);c.by='keeper';did('camp');sfx('camp');dust(c.fire.position,10,1.6);progress('camp','any');saveGame();return true;}
 function pitchCamp(x,z,a,c=campPool.find(p=>!campsites.includes(p))){c=c||campPool.find(p=>!campsites.includes(p));placeCamp(c,x,z,a);campsites.push(c);return c;}
 function placeCamp(c,x,z,a){const tx=x+Math.sin(a)*2.3,tz=z+Math.cos(a)*2.3;c.x=x;c.z=z;c.a=a;
  c.fire.position.set(x,0,z);c.tent.position.set(tx,0,tz);c.tent.rotation.y=a;c.fire.visible=c.tent.visible=true;
@@ -1587,10 +1604,10 @@ const ITEMS={wood:{name:'Wood',text:'Three build a campsite.'},herb:{name:'Herbs
  heartySkewer:{name:'Hearty Skewer',text:'Heals 45. Attack +30% for 45s.',eat:true},grilledFish:{name:'Grilled Fish',text:'Heals 30. Speed +25% for 45s.',eat:true},
  healthPotion:{name:'Health Potion',text:POTIONS.healthPotion.text,drink:true},windTonic:{name:'Wind Tonic',text:POTIONS.windTonic.text,drink:true},hunterDraught:{name:"Hunter's Draught",text:POTIONS.hunterDraught.text,drink:true}};
 let menu=null;const bagUI=$('bagUI'),campUI=$('campUI');
-function closeMenu(){if(!menu)return;menu=null;shop=null;bagUI.hidden=campUI.hidden=shopUI.hidden=questUI.hidden=allyUI.hidden=true;$('saveUI').hidden=true;if(document.activeElement)document.activeElement.blur();}
-const menuEl=()=>menu==='save'?saveUI:menu==='ally'?allyUI:menu==='bag'?bagUI:menu==='camp'?campUI:menu==='quest'?questUI:shopUI,renderMenu=()=>(menu==='save'?renderSave:menu==='ally'?renderAlly:menu==='bag'?renderBag:menu==='camp'?renderCamp:menu==='quest'?renderQuests:renderShop)();
+function closeMenu(){if(!menu)return;menu=null;shop=null;bagUI.hidden=campUI.hidden=shopUI.hidden=questUI.hidden=allyUI.hidden=true;$('saveUI').hidden=$('setUI').hidden=true;if(document.activeElement)document.activeElement.blur();}
+const menuEl=()=>menu==='settings'?$('setUI'):menu==='save'?saveUI:menu==='ally'?allyUI:menu==='bag'?bagUI:menu==='camp'?campUI:menu==='quest'?questUI:shopUI,renderMenu=()=>(menu==='settings'?renderSettings:menu==='save'?renderSave:menu==='ally'?renderAlly:menu==='bag'?renderBag:menu==='camp'?renderCamp:menu==='quest'?renderQuests:renderShop)();
 function openMenu(name,prepare){if(over||talking)return;bufSwipe=bufDash=0;cancelFishing();cancelSwipe();cancelSpells();target=null;ptr=null;stick.set(0,0,0);for(const k in keys)keys[k]=false;
- menu=name;dashT=0;menuDanger=threatened();bagUI.hidden=name!=='bag';campUI.hidden=name!=='camp';shopUI.hidden=name!=='shop';questUI.hidden=name!=='quest';allyUI.hidden=name!=='ally';$('saveUI').hidden=name!=='save';closeWheel();if(prepare)prepare();
+ menu=name;dashT=0;menuDanger=threatened();bagUI.hidden=name!=='bag';campUI.hidden=name!=='camp';shopUI.hidden=name!=='shop';questUI.hidden=name!=='quest';allyUI.hidden=name!=='ally';$('saveUI').hidden=name!=='save';$('setUI').hidden=name!=='settings';closeWheel();if(prepare)prepare();
  renderMenu();const b=menuEl().querySelector('button:not(:disabled)');if(b)b.focus();}
 function toggleInventory(){if(menu==='bag')closeMenu();else{closeTalk();closeMenu();openMenu('bag');}}
 function eat(id){if(over||!resources[id]||!ITEMS[id].eat)return false;if(threatened()){notice('Too dangerous to eat with sprouts on you.');return false;}
@@ -1822,7 +1839,7 @@ function usePotion(id){if(over||!has(POTIONS,id))return false;
  if(id==='healthPotion'){if(Math.ceil(hp)>=maxHp())return refuse('Already at full health.');const gain=Math.min(maxHp()-hp,Math.round(maxHp()*.6));hp+=gain;text='+'+Math.round(gain)+' HP';}
  else if(id==='windTonic'){activeBuffs.wind=30;text='Swift winds';}
  else{activeBuffs.focus=30;text='Keen eye';}
- resources[id]--;sip[id]=.5;sfx('cork');if(menu!=='bag')number(hero.root.position,text,false);shock(hero.root.position,1.2,id==='healthPotion'?0xff7a8a:id==='windTonic'?0x9ff5e0:0xffd36b);changed();if(menu==='bag')bagSay(POTIONS[id].name+': '+text,true);return true;}
+ resources[id]--;sip[id]=.5;did('potion');sfx('cork');if(menu!=='bag')number(hero.root.position,text,false);shock(hero.root.position,1.2,id==='healthPotion'?0xff7a8a:id==='windTonic'?0x9ff5e0:0xffd36b);changed();if(menu==='bag')bagSay(POTIONS[id].name+': '+text,true);return true;}
 $('bPotion').addEventListener('pointerdown',e=>{e.preventDefault();usePotion('healthPotion');});
 $('bPotion').addEventListener('click',e=>{if(e.detail===0)usePotion('healthPotion');});
 
@@ -1886,7 +1903,7 @@ const spellBusy=()=>casting||stormActive||storm>0||galeT>0||dashT>0;
 function castSpell(which,point){const id=typeof which==='number'?spellSlots[which-1]:which;
  if(!has(SPELLS,id)||!owned.spells.has(id)||over||frozen()||spellBusy()||cd[SPELLS[id].key]>0)return false;
  if(id==='tornado'){doStorm();return stormActive;}
- cancelFishing();cancelSwipe();cd[SPELLS[id].key]=CD[SPELLS[id].key];hintT=Math.min(hintT,2);
+ cancelFishing();cancelSwipe();cd[SPELLS[id].key]=CD[SPELLS[id].key];did('spell');
  if(id==='frost')frostNova();else if(id==='flare')lanternFlare(point===undefined?(mouse.seen&&!touchUI()?cursorPoint(mouse.x,mouse.y):null):point);else galeDash();return true;}
 function castSlot(i){if(!spellSlots[i]){if(!over&&!frozen())notice('Slot '+(i+1)+' is empty. Iolen teaches spells.');return false;}return castSpell(spellSlots[i]);}
 
@@ -2195,7 +2212,7 @@ function progress(type,target,n=1,at){let moved=false,finished=null;
  if(!moved)return false;quests.rev++;
  if(finished){sfx('questReady');notice(finished.title+': return to '+GIVER_NAME[finished.turnIn]+'.');}else sfx('questTick');
  saveGame();return true;}
-function acceptQuest(id){if(over||statusOf(id)!=='available')return false;const q=QUEST_BY[id];quests.active[id]=q.objectives.map(()=>0);quests.rev++;
+function acceptQuest(id){if(over||statusOf(id)!=='available')return false;const q=QUEST_BY[id];did('board');quests.active[id]=q.objectives.map(()=>0);quests.rev++;
  if(!quests.pinned||!quests.active[quests.pinned])quests.pinned=id;sfx('quest');
  // deeds that already stand are credited at once
  q.objectives.forEach((o,i)=>{if(o.type==='clear'&&o.target!=='any'){const c=campAt(o.target);if(c&&!c.members.some(f=>f.on&&!f.dead))quests.active[id][i]=o.count;}else if(o.type==='boss'&&q.id==='ch8'&&hero_.kills>0)quests.active[id][i]=o.count;});
@@ -2231,7 +2248,9 @@ function loadQuests(d){const o=questClean(d);quests.active=o.active;quests.done=
 // ---- where things are
 const residentBy=id=>SCHEDULED.find(v=>v.name.toLowerCase()===id);
 const giverPos=id=>id==='board'?BOARD:residentBy(id).p.root.position;
-function objectiveSpot(){const id=quests.pinned,q=id&&QUEST_BY[id];if(!q||!quests.active[id])return null;if(filled(q))return giverPos(q.turnIn);
+// until the first task is turned in, the game points the way (only while tips are on)
+const newcomer=()=>tipsOn&&!quests.done.size&&!quests.finished,firstSteps=()=>newcomer()&&!Object.keys(quests.active).length;
+function objectiveSpot(){const id=quests.pinned,q=id&&QUEST_BY[id];if(!q||!quests.active[id])return firstSteps()?BOARD:null;if(filled(q))return giverPos(q.turnIn);
  const o=q.objectives.find((g,i)=>have_(q,i)<g.count);
  if(o.type==='gather')return o.zone==='woods'?nearestOf(RESOURCES,n=>n.type===o.target&&n.away<=0&&inWoods(n)?n:null):nodeAt(o.target);
  if(o.type==='hunt'||(o.type==='deliver'&&o.target==='hide'))return beastAt();
@@ -2275,7 +2294,7 @@ function renderQuests(){const focus=document.activeElement&&document.activeEleme
  if(!shown)questList.appendChild(el_('p',mode==='npc'?'Nothing to ask of you just now.':'No tasks yet.'));
  questList.scrollTop=top;
  if(focus){const b=questUI.querySelector('[data-key="'+focus+'"]:not(:disabled)')||$('questClose');b.focus({preventScroll:true});}}
-function openQuests(mode,who){if(over||talking)return false;if(menu)closeMenu();closeWheel();
+function openQuests(mode,who){if(over||talking)return false;if(mode==='journal')did('journal');if(menu)closeMenu();closeWheel();
  openMenu('quest',()=>{view.mode=mode;view.who=who||null;questMsg.textContent='';questList.scrollTop=0;
   if(who){const away=who.shopkeeper&&who.round[0]&&!SPOT_HOME[who.name].includes(who.spotIds&&who.spotIds[0]);
    view.line=(GREET[who.name.toLowerCase()]||['Hello.','Evening.','Late, is it not?'])[tod.index]+(away?' (The shop stays open to you.)':'');}});return true;}
@@ -2373,9 +2392,58 @@ function updateFive(dt){
 }
 let trackRev=-1,trackT=0;
 function updateTracker(dt){if(!frozen())coolTick(dt);if((trackT-=dt)>0&&trackRev===quests.rev)return;trackT=.2;trackRev=quests.rev;
- const id=quests.pinned,q=id&&quests.active[id]?QUEST_BY[id]:null,on=!!q&&!over;if(trackEl.hidden===on)trackEl.hidden=!on;if(!on)return;
- const goal=filled(q)?'Turn in: '+GIVER_NAME[q.turnIn]:q.objectives.map((o,i)=>o.label+' '+have_(q,i)+'/'+o.count).join(' · ');
- if(trackName.textContent!==q.title)trackName.textContent=q.title;if(trackGoal.textContent!==goal)trackGoal.textContent=goal;}
+ const id=quests.pinned,q=id&&quests.active[id]?QUEST_BY[id]:null,on=(!!q||firstSteps())&&!over;if(trackEl.hidden===on)trackEl.hidden=!on;if(!on)return;
+ const title=q?q.title:'Welcome to Oakhaven',goal=!q?'Read the noticeboard':filled(q)?'Turn in: '+GIVER_NAME[q.turnIn]:q.objectives.map((o,i)=>o.label+' '+have_(q,i)+'/'+o.count).join(' · ');
+ if(trackName.textContent!==title)trackName.textContent=title;if(trackGoal.textContent!==goal)trackGoal.textContent=goal;}
+// ================= TIPS, FIRST STEPS AND SETTINGS =================
+// One short tip at a time, shown when it is useful and retired once the player has done the thing.
+const foeNear=r=>{const h=hero.root.position;for(let i=0;i<foes.length;i++){const f=foes[i];if(live(f)&&!f.boss&&hyp(f.g.position.x-h.x,f.g.position.z-h.z)<r)return true;}return false;};
+const nodeNear=r=>{const h=hero.root.position;for(let i=0;i<RESOURCES.length;i++){const n=RESOURCES[i];if(n.away<=0&&hyp(n.x-h.x,n.z-h.z)<r)return true;}return false;};
+// earlier entries win: fighting first, then the basics, then everything else as it comes up
+const TIPS=[
+ {id:'potion',when:()=>resources.healthPotion>0&&hp<maxHp()*.55,keys:'Press R to drink a Health Potion.',touch:'Tap the bottle to drink a Health Potion.'},
+ {id:'swipe',when:()=>foeNear(11),keys:'Space swipes. Three presses make a chain.',touch:'Tap Swipe. Three taps make a chain.'},
+ {id:'dodge',when:()=>foeNear(9),keys:'Shift dodges. Use it as an enemy winds up.',touch:'Tap Dodge as an enemy winds up.'},
+ {id:'spell',when:()=>!!spellSlots[0]&&foeNear(9),keys:()=>'Q casts '+SPELLS[spellSlots[0]].short+' when they crowd you.',touch:()=>'Tap '+SPELLS[spellSlots[0]].short+' when they crowd you.'},
+ {id:'move',when:()=>true,keys:'Walk with WASD, or click the ground.',touch:'Tap the ground to walk, or drag to steer.'},
+ {id:'board',when:firstSteps,keys:'Your first task is on the noticeboard. Follow the gold marker.',touch:'Your first task is on the noticeboard. Follow the gold marker.'},
+ {id:'journal',when:()=>Object.keys(quests.active).length>0,keys:'J lists your quests.',touch:'Bag, then Quests, lists your tasks.'},
+ {id:'fish',when:()=>canFish(),keys:'E casts. At the !, press again, then stop the marker in the middle.',touch:'Tap the prompt to cast. At the !, tap, then tap again with the marker in the middle.'},
+ {id:'gather',when:()=>nodeNear(5),keys:'Press E beside branches or herbs to gather them.',touch:'Walk up to branches or herbs, then tap the prompt.'},
+ {id:'camp',when:()=>resources.wood>=3&&!campsites.length&&!inSafe(hero.root.position.x,hero.root.position.z)&&!threatened(),keys:'You have wood for a camp. Press C.',touch:'You have wood for a camp. Tap Camp.'},
+ {id:'rook',when:()=>hero_.xp>0||hero_.level>1,keys:'Rook takes orders. Hold T to choose one.',touch:'Tap Orders on Rook\u2019s card to direct him.'}];
+const TIP_LIFE=16;
+function updateTips(raw){const hush=!tipsOn||over||frozen()||!!fishing;
+ if(!hush&&(tipTick-=raw)<=0){tipTick=.2;let next=null;for(const t of TIPS)if(!tipsSeen.has(t.id)&&t.when()){next=t;break;}
+  if(next!==tipNow){tipNow=next;if(next){const s=next[document.body.classList.contains('touch')?'touch':'keys'];hintEl.textContent=typeof s==='function'?s():s;}}}
+ // a tip that has been readable long enough is retired even if it was not followed
+ if(!hush&&tipNow&&(tipAge[tipNow.id]=(tipAge[tipNow.id]||0)+raw)>TIP_LIFE){did(tipNow.id);tipNow=null;}
+ const gone=hush||!tipNow||tipsSeen.has(tipNow.id);if(hintEl.classList.contains('gone')!==gone)hintEl.classList.toggle('gone',gone);}
+
+// an arrow at the screen edge while the first task is out of view
+const guideEl=$('guide');let guideTick=0,guideAt=null;
+function updateGuide(raw){if((guideTick-=raw)<=0){guideTick=.25;guideAt=newcomer()?objectiveSpot():null;}
+ const t=guideAt,h=hero.root.position;let show=!!t&&!over&&!frozen()&&hyp(t.x-h.x,t.z-h.z)>6;
+ if(show){spot.set(t.x,1.5,t.z).project(camera);show=!(spot.z<1&&Math.abs(spot.x)<.8&&Math.abs(spot.y)<.7);}
+ if(guideEl.hidden===show)guideEl.hidden=!show;if(!show)return;
+ const dx=t.x-h.x,dz=t.z-h.z,a=Math.atan2(dx*Math.cos(cam.yaw)-dz*Math.sin(cam.yaw),-dx*Math.sin(cam.yaw)-dz*Math.cos(cam.yaw));
+ guideEl.style.transform=`translate(${stage.clientWidth*(.5+.34*Math.sin(a))}px,${stage.clientHeight*(.42-.18*Math.cos(a))}px) translate(-50%,-50%) rotate(${a}rad)`;}
+
+const SLIDERS={master:$('volMaster'),effects:$('volEffects'),ambience:$('volAmbience')};
+function renderSettings(){for(const k in SLIDERS){const el=SLIDERS[k],v=Math.round(vol[k]*100);el.value=String(v);el.nextElementSibling.textContent=v+'%';}
+ $('tips').textContent='Tips: '+(tipsOn?'On':'Off');$('tips').setAttribute('aria-pressed',String(tipsOn));}
+function openSettings(){if(over||talking)return false;if(menu==='settings'){closeMenu();return true;}closeWheel();if(menu)closeMenu();openMenu('settings');return true;}
+function setTips(on){tipsOn=!!on;tipNow=null;guideTick=0;quests.rev++;storeTips();renderSettings();}
+function resetTips(on=tipsOn){tipsSeen.clear();walked=0;for(const k in tipAge)delete tipAge[k];setTips(on);}
+for(const k in SLIDERS){const el=SLIDERS[k];el.addEventListener('input',()=>{setVolume(k,el.value/100);el.nextElementSibling.textContent=el.value+'%';});
+ // a sample, so the new level can be heard
+ el.addEventListener('change',()=>sfx('trade'));}
+$('bSettings').addEventListener('click',e=>{openSettings();if(e.detail&&!menu)e.currentTarget.blur();});
+$('bagSettings').addEventListener('click',openSettings);
+$('setClose').addEventListener('click',closeMenu);$('setSaves').addEventListener('click',openSaves);
+$('tips').addEventListener('click',()=>setTips(!tipsOn));
+$('tipsAgain').addEventListener('click',()=>{resetTips(true);closeMenu();});
+
 function characterSheet(){const W=WEAPONS[equipped.weapon],el=document.createElement('div');el.id='sheetStats';
  const rows=[['Level',hero_.level+(hero_.level>=MAX_LEVEL?' (max)':' · '+hero_.xp+' / '+xpNeed(hero_.level)+' XP')],['Max HP',maxHp()],['Attack','×'+(W.dmg*attackPower()).toFixed(2)],['Damage blocked',Math.round((1-takenShare())*100)+'%'],['Spell power','×'+spellPower().toFixed(2)],['Crit',Math.round(critChance(W.crit)*100)+'%'],['Weapon',W.name],['Armour',ARMOUR[equipped.armour].name]];
  for(const [k,v] of rows){const a=document.createElement('span'),b=document.createElement('b');a.textContent=k;b.textContent=v;el.append(a,b);}return el;}
@@ -2404,7 +2472,7 @@ const familiar=(()=>{const root=new THREE.Group(),body=new THREE.Group();root.ad
 function chime(kind){if(!ac||muted||ac.state!=='running')return false;
  const at=kind==='zone'?'zoneAt':'chimeAt';if(clock-familiar[at]<(kind==='zone'?8:.3))return false;familiar[at]=clock;familiar.chimes++;
  const notes=kind==='zone'?[1319,1760,2093]:kind==='down'?[660,440]:[1568,2349];
- notes.forEach((f,i)=>blip(master,'sine',f,f,.3,.07,i*.085));return true;}
+ notes.forEach((f,i)=>blip(sfxBus,'sine',f,f,.3,.07,i*.085));return true;}
 function familiarCue(h){let best=null,d=10;
  for(let i=0;i<foes.length;i++){const f=foes[i];if(!live(f)||f.state==='idle'&&!f.boss||f.boss&&!f.engaged)continue;const e=flatDistance(f.g.position,h);if(e<d){d=e;best=f.g.position;}}
  if(best){familiarThreat=true;return best;}familiarThreat=false;d=6;let node=null;
@@ -2561,7 +2629,7 @@ const faceAlly=(x,z,dt)=>turnTo(ally,Math.atan2(x-ally.g.position.x,z-ally.g.pos
 
 // ---- orders
 function clearTask(){ally.node=ally.prey=ally.camp=ally.spot=null;ally.work=ally.got=ally.stuck=0;ally.near=1e9;ally.goalKey=null;ally.timer=0;ally.skip.clear();}
-function setOrder(order,extra){if(over||!ORDERS[order])return false;
+function setOrder(order,extra){if(over||!ORDERS[order])return false;did('rook');
  clearTask();ally.order=order;ally.post.copy(ally.g.position);if(order==='hunt'){ally.timer=HUNT_TIME;ally.prey=extra||null;}
  else if(order==='wood'||order==='herb')ally.node=extra||null;else if(order==='camp')ally.spot=extra||null;
  chime('order');notice(ally.name+': '+ORDERS[order]);allyHudKey='';saveGame();return true;}
@@ -2814,11 +2882,11 @@ function burst(out,kind,freq,q,len,peak,delay=0,attack=.004){const t=ac.currentT
 const stoneAt=(x,z)=>hyp(x-SAFE.x,z-SAFE.z)<PLAZA||STONE_PATHS.some(p=>p.line.some(q=>hyp(x-q[0],z-q[1])<p.w/2));
 function surfaceAt(x,z){return onDock(x,z)?'wood':stoneAt(x,z)?'stone':pathDist(x,z)<1.3?'dirt':lakeDist(x,z)<3?'sand':'grass';}
 const STEP={
- wood: (v,p,c)=>{blip(master,'triangle',175*p,105*p,.11,.17*v);burst(master,'bandpass',560*c,3.5,.07,.34*v);},
- stone:(v,p,c)=>{burst(master,'highpass',2300*c,.7,.035,.15*v,0,.002);blip(master,'triangle',1350*p,800*p,.03,.055*v);},
- dirt: (v,p,c)=>{burst(master,'lowpass',950*c,.8,.09,.30*v);burst(master,'bandpass',2400*c,1.2,.04,.05*v,.018);},
- sand: (v,p,c)=>{burst(master,'bandpass',1500*c,.7,.15,.19*v,0,.03);},
- grass:(v,p,c)=>{burst(master,'bandpass',3300*c,.8,.11,.12*v,0,.014);burst(master,'lowpass',420*c,.7,.07,.16*v);}};
+ wood: (v,p,c)=>{blip(sfxBus,'triangle',175*p,105*p,.11,.17*v);burst(sfxBus,'bandpass',560*c,3.5,.07,.34*v);},
+ stone:(v,p,c)=>{burst(sfxBus,'highpass',2300*c,.7,.035,.15*v,0,.002);blip(sfxBus,'triangle',1350*p,800*p,.03,.055*v);},
+ dirt: (v,p,c)=>{burst(sfxBus,'lowpass',950*c,.8,.09,.30*v);burst(sfxBus,'bandpass',2400*c,1.2,.04,.05*v,.018);},
+ sand: (v,p,c)=>{burst(sfxBus,'bandpass',1500*c,.7,.15,.19*v,0,.03);},
+ grass:(v,p,c)=>{burst(sfxBus,'bandpass',3300*c,.8,.11,.12*v,0,.014);burst(sfxBus,'lowpass',420*c,.7,.07,.16*v);}};
 function footstep(){const p=hero.root.position;lastSurface=surfaceAt(p.x,p.z);steps++;
  if(!ac||muted||ac.state!=='running')return;
  STEP[lastSurface](vary(sneaking()?.4:1,.18),vary(1,.12),vary(1,.15));}
@@ -2830,7 +2898,7 @@ function updateSteps(raw){const p=hero.root.position,moved=hyp(p.x-stepPrev.x,p.
 
 // ---- ambience ----
 function startAmbience(){if(amb||!ac||ac.state!=='running')return;
- const t=ac.currentTime,gate=ac.createGain(),bus=ac.createGain();bus.connect(gate);gate.connect(master);gate.gain.value=document.hidden?0:1;
+ const t=ac.currentTime,gate=ac.createGain(),bus=ac.createGain();bus.connect(gate);gate.connect(ambBus);gate.gain.value=document.hidden?0:1;
  bus.gain.setValueAtTime(0,t);bus.gain.setTargetAtTime(1,t,.9);
  const lfo=(rate,depth,param)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=rate;g.gain.value=depth;o.connect(g);g.connect(param);o.start();};
  // noise -> filter -> swell -> level -> bus
@@ -2874,7 +2942,7 @@ function updateAmbience(dt){if(!amb||muted||ac.state!=='running')return;
   if(fire>0){burst(out,'highpass',1500+Math.random()*2500,.8,.008+Math.random()*.016,vary(.09,.6)*fire,0,.001);
    if(Math.random()<.07){burst(out,'lowpass',950,.9,.07,.26*fire,.02,.002);blip(out,'sine',190,70,.08,.12*fire,.02);}}}}
 function updateSound(dt,raw){updateSteps(raw);updateAmbience(raw);}
-document.addEventListener('visibilitychange',()=>{if(master){const m=master.gain,n=ac.currentTime;m.cancelScheduledValues(n);m.setValueAtTime(m.value,n);m.setTargetAtTime(document.hidden||muted?0:.5,n,.08);}if(!amb)return;const t=ac.currentTime,g=amb.gate.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.setTargetAtTime(document.hidden?0:1,t,document.hidden?.08:.5);
+document.addEventListener('visibilitychange',()=>{if(master){const m=master.gain,n=ac.currentTime;m.cancelScheduledValues(n);m.setValueAtTime(m.value,n);m.setTargetAtTime(masterLevel(),n,.08);}if(!amb)return;const t=ac.currentTime,g=amb.gate.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.setTargetAtTime(document.hidden?0:1,t,document.hidden?.08:.5);
  if(!document.hidden&&ac.state!=='running')ac.resume().catch(()=>{});});
 const soundDebug={surfaceAt,footstep,get steps(){return steps;},get surface(){return lastSurface;},get levels(){return amb?Object.fromEntries(Object.entries(amb.layers).map(([k,l])=>[k,l.v])):null;},get duck(){return amb?amb.duck:null;}};
 new ResizeObserver(()=>document.body.style.setProperty('--bar',$('bar').offsetHeight+'px')).observe($('bar'));
@@ -3056,7 +3124,7 @@ function loadGame(){const r=loadStored();if(!r)return false;
 function freshData(){return normalize({app:SAVE_APP,version:SAVE_VERSION}).data;}
 function resetSave(){const dropped=[SAVE_KEY,LEGACY_KEY].map(storeDrop).every(Boolean);
  const fresh=freshData();fresh.follower.x=fresh.follower.z=null;
- applySave(fresh);holdSave=false;best=0;closeConfirm();notice('A fresh journey begins.');
+ applySave(fresh);holdSave=false;best=0;closeConfirm();resetTips();notice('A fresh journey begins.');
  if(!dropped)toast('New game started, but the old save could not be erased.',true);return true;}
 
 // ---- confirm dialog
@@ -3327,6 +3395,8 @@ $('gfx').addEventListener('click',()=>{const k=Object.keys(GFX);setGraphics(k[(k
 setGraphics(gfx);updateNodes();
 function updatePerf(raw){updateNodes();updateLamps(raw);if((clutterT-=raw)<=0){clutterT=.2;updateClutter();}}
 loadGame();ready=true;
+// someone who was already playing before tips existed has no use for the basics
+if(tipsFresh&&(hero_.xp>0||hero_.level>1||gold>0||quests.finished>0||Object.keys(quests.active).length)){for(const t of TIPS)tipsSeen.add(t.id);storeTips();}
 let last=performance.now();
 function tick(now){
  const raw=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
@@ -3349,6 +3419,7 @@ function tick(now){
    running=moving=move.lengthSq()>0;
    const pace=5*(activeBuffs.haste>0?1.25:1)*(activeBuffs.wind>0?1.2:1)*(sneaking()?.55:1)*dt;
    if(running){was.copy(h.position);move.normalize();h.position.addScaledVector(move,target?Math.min(pace,h.position.distanceTo(target)):pace);pushOut(h.position,KR);dryStep(h.position,was.x,was.z);
+    if(!tipsSeen.has('move')&&(walked+=h.position.distanceTo(was))>4)did('move');
     // give up on a destination that an obstacle blocks
     if(target){stall=h.position.distanceTo(was)<pace*.24?stall+dt:0;if(stall>.25)target=null;}
     let d=Math.atan2(move.x,move.z)-h.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));h.rotation.y+=d*Math.min(1,dt*16);}}}
@@ -3386,11 +3457,11 @@ function tick(now){
  for(const k in acts){if(k==='storm'||k==='spell2')continue;const cooling=cd[k]>0;acts[k].classList.toggle('cooling',cooling);meter[k].style.width=(1-cd[k]/CD[k])*100+'%';}
  if(zoneEl.textContent!==zone)zoneEl.textContent=zone;const cs=campStatus();if(campEl.textContent!==cs)campEl.textContent=cs;
   const c=combo>1?'Combo ×'+combo:'';if(comboEl.textContent!==c)comboEl.textContent=c;
- if(!frozen())hintT=Math.max(0,hintT-raw);hintEl.classList.toggle('gone',!hintT||over||frozen()||!!fishing||!promptEl.hidden);
+ updateTips(raw);updateGuide(raw);
  combatFx(raw);seatActors();updateMarkers(raw);updatePerf(raw);updateShadows();
  outline.render(scene,camera);
 }
 renderer.setAnimationLoop(tick);
-window.keeper={quests:{config:QUEST_CONFIG,state:quests,status:statusOf,accept:acceptQuest,turnIn:turnInQuest,pin:pinQuest,progress,open:openQuests,data:questData,clean:questClean,get error(){return turnInError;}},routines:{spots:SPOTS,schedules:SCHEDULES,list:SCHEDULED,spotAt,apply:applySchedules,markers},setGraphics,get graphics(){return gfx;},perf:{clutter,lampPool,nodes:RESOURCES,nodeChunks,sun,renderer,get fx(){return fx.length;}},combat:{setComfort,get comfort(){return comfort;},calm:()=>calmCombat(),glints,heroPush,get heroStop(){return heroStop;},get buffers(){return [bufSwipe,bufDash];},get shake(){return shake;},doSwipe,doDash,hurt,damage,aggro,skinsOf,get hero(){return hero;},get heroHp(){return hp;},set heroHp(v){hp=v;},get dodge(){return dodge;},get dashT(){return dashT;},get cd(){return cd;}},VILLAGERS,SPECIALISTS,HOLLOW,makeFigure,ally,familiar,setOrder,setStance,allyGive,allyTake,quickPing,openAlly,hurtAlly,allyStats,openWheel,closeWheel,ALLY_ROSTER,allyShots,sound:soundDebug,get level(){return hero_.level;},get xp(){return hero_.xp;},xpNeed,grantXp,setLevel,openBoard,boss,bossPhase,engageBoss:engage,spawnEnemy,adds,enemyBolts:ebolts,hazards:{rings,waves},get gold(){return gold;},set gold(v){gold=0;addGold(v);},WEAPONS,ARMOUR,SPELLS,POTIONS,equipped,owned,spellSlots,openShop,closeShop,buyItem,sellItem,equipWeapon,equipArmour,equipSpell,usePotion,castSpell,coins,saveGame,loadGame,resetSave,wildlife,loot,bolts,campsites,activeBuffs,get fishing(){return fishing&&fishing.state;},get timeOfDay(){return TIMES[tod.index].name;},setTimeOfDay,craftCamp,castFish,shootBolt,toggleInventory,cookMeal,scene,grid,CAMPS,SAFE,SPECIALISTS,VILLAGERS,RESOURCES,resources,interact,closeTalk,walkable,inSafe,get talking(){return !!talking;},get zone(){return zone;},get offer(){return offer.found?offer.verb:null;},cam,J,have,get audio(){return ac&&ac.state;},sfx,doSwipe,doStorm,doDash,restart,hurt,hero,foes,obstacles,damage,cd,renderer,goto:(x,z)=>{target=new THREE.Vector3(clampB(x),0,clampB(z));},get target(){return target;},get swing(){return swing;},get state(){return {hp,maxHp:maxHp(),combo,best,over,step,storm};}};
+window.keeper={tips:{list:TIPS,get seen(){return [...tipsSeen];},get on(){return tipsOn;},get now(){return tipNow&&tipNow.id;},set:setTips,reset:resetTips,learn:did},settings:{open:openSettings,vol,setVolume,get buses(){return ac?{master,sfx:sfxBus,ambience:ambBus}:null;}},quests:{config:QUEST_CONFIG,state:quests,status:statusOf,accept:acceptQuest,turnIn:turnInQuest,pin:pinQuest,progress,open:openQuests,data:questData,clean:questClean,get error(){return turnInError;}},routines:{spots:SPOTS,schedules:SCHEDULES,list:SCHEDULED,spotAt,apply:applySchedules,markers},setGraphics,get graphics(){return gfx;},perf:{clutter,lampPool,nodes:RESOURCES,nodeChunks,sun,renderer,get fx(){return fx.length;}},combat:{setComfort,get comfort(){return comfort;},calm:()=>calmCombat(),glints,heroPush,get heroStop(){return heroStop;},get buffers(){return [bufSwipe,bufDash];},get shake(){return shake;},doSwipe,doDash,hurt,damage,aggro,skinsOf,get hero(){return hero;},get heroHp(){return hp;},set heroHp(v){hp=v;},get dodge(){return dodge;},get dashT(){return dashT;},get cd(){return cd;}},VILLAGERS,SPECIALISTS,HOLLOW,makeFigure,ally,familiar,setOrder,setStance,allyGive,allyTake,quickPing,openAlly,hurtAlly,allyStats,openWheel,closeWheel,ALLY_ROSTER,allyShots,sound:soundDebug,get level(){return hero_.level;},get xp(){return hero_.xp;},xpNeed,grantXp,setLevel,openBoard,boss,bossPhase,engageBoss:engage,spawnEnemy,adds,enemyBolts:ebolts,hazards:{rings,waves},get gold(){return gold;},set gold(v){gold=0;addGold(v);},WEAPONS,ARMOUR,SPELLS,POTIONS,equipped,owned,spellSlots,openShop,closeShop,buyItem,sellItem,equipWeapon,equipArmour,equipSpell,usePotion,castSpell,coins,saveGame,loadGame,resetSave,wildlife,loot,bolts,campsites,activeBuffs,get fishing(){return fishing&&fishing.state;},get timeOfDay(){return TIMES[tod.index].name;},setTimeOfDay,craftCamp,castFish,shootBolt,toggleInventory,cookMeal,scene,grid,CAMPS,SAFE,SPECIALISTS,VILLAGERS,RESOURCES,resources,interact,closeTalk,walkable,inSafe,get talking(){return !!talking;},get zone(){return zone;},get offer(){return offer.found?offer.verb:null;},cam,J,have,get audio(){return ac&&ac.state;},sfx,doSwipe,doStorm,doDash,restart,hurt,hero,foes,obstacles,damage,cd,renderer,goto:(x,z)=>{target=new THREE.Vector3(clampB(x),0,clampB(z));},get target(){return target;},get swing(){return swing;},get state(){return {hp,maxHp:maxHp(),combo,best,over,step,storm};}};
 }
 main().catch(e=>{console.error(e);$('err').hidden=false;});

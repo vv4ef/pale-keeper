@@ -1,0 +1,6 @@
+{
+  "name": "pale-keeper-tests",
+  "private": true,
+  "scripts": { "test": "node --test --test-concurrency=1 *.test.js" },
+  "devDependencies": { "playwright": "^1.55.0" }
+}

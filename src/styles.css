@@ -16,13 +16,11 @@ button{pointer-events:auto;font:600 15px Fredoka,system-ui,sans-serif;color:var(
 button.cooling{opacity:.5;filter:saturate(.25)}
 button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 #acts button>i{position:absolute;left:0;bottom:0;height:5px;background:var(--accent);width:100%}
-#mute{min-width:0;min-height:36px;padding:7px 10px;font-size:12px}
-.touch #mute{margin-left:0;min-height:52px;width:58px}
 body:not(.touch) #acts{gap:6px}
 body:not(.touch) #acts button{pointer-events:none;cursor:default;min-width:64px;min-height:36px;padding:6px 8px 8px;font-size:12px;border-radius:10px}
 body:not(.touch) #acts button::after{display:block;font-size:10px;font-weight:500;line-height:1.15;color:var(--mute)}
 body:not(.touch) #bSwipe::after{content:"Space"}body:not(.touch) #bDash::after{content:"Shift"}body:not(.touch) #bBolt::after{content:"F"}body:not(.touch) #bStorm::after{content:"Q"}body:not(.touch) #bSpell2::after{content:"V"}
-#hint{z-index:3;position:absolute;left:16px;right:16px;text-align:center;font-size:14px;font-weight:500;pointer-events:none;text-shadow:0 1px 0 #17122b,0 0 5px #17122b,0 0 9px #17122b;transition:opacity .8s}
+#hint{z-index:3;position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:min(420px,calc(100% - 32px));box-sizing:border-box;padding:7px 14px;text-align:center;font-size:14px;font-weight:500;line-height:1.35;pointer-events:none;transition:opacity .4s}
 #hint.gone{opacity:0}
 #banner{z-index:3;position:absolute;top:20%;left:0;right:0;text-align:center;font-size:34px;font-weight:700;pointer-events:none;opacity:0;text-shadow:0 3px 0 #17122b,0 0 12px #17122b}
 #banner.show{animation:banner 1.8s ease-out}
@@ -57,7 +55,7 @@ body:not(.touch) #bSwipe::after{content:"Space"}body:not(.touch) #bDash::after{c
 .num,.life{will-change:transform}
 #util{display:flex;gap:6px}
 #util button{min-width:0;min-height:36px;padding:7px 11px;font-size:12px;border-radius:10px}
-.touch #util button{min-height:40px}
+.touch #util button{min-height:44px}
 #bSneak{display:none}.touch #bSneak{display:block}
 #bSneak[aria-pressed="true"]{background:#2f6f62}
 #bag{display:inline-flex;align-items:center;gap:4px}
@@ -99,7 +97,6 @@ body:not(.touch) #bSwipe::after{content:"Space"}body:not(.touch) #bDash::after{c
 #bPotion svg{width:15px;height:15px;fill:#ff7a8a}
 #bPotion.ready{box-shadow:0 0 10px 2px #ff7a8a,0 4px 0 #17122b55}
 #bPotion.empty{opacity:.45}
-.touch #util #mute{width:64px}
 .secs{display:flex;align-items:center;justify-content:center;position:absolute;inset:0;font-size:26px;text-shadow:0 0 6px #000}
 .secs:empty{display:none}
 body:not(.touch) .secs{font-size:19px}
@@ -123,7 +120,7 @@ button.quiet{background:none;border:0;min-height:32px;min-width:0;font-size:12px
 #allyCard{z-index:3;position:absolute;top:calc(170px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));width:150px;box-sizing:border-box;padding:5px 7px;font-size:12px;pointer-events:none}
 .allyHead{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.allyHead b{flex:1 0 100%}
 #allyCard button{flex:1;min-width:0;min-height:28px;padding:3px 4px;font-size:11px;border-radius:8px}
-.touch #allyCard button{min-height:38px}
+.touch #allyCard button{min-height:44px}
 #allyHpBar{height:7px;margin:5px 0 3px;border-radius:5px;background:#3a2f55;border:1px solid #17122b;overflow:hidden}
 #allyHp{display:block;height:100%;width:100%;background:#63c7d8}
 #allyTask{display:block;color:var(--mute);line-height:1.25}
@@ -151,6 +148,7 @@ body.bossfight #banner{top:38%}
 #questUI h3{margin:8px 0 2px;font-size:17px;color:var(--accent)}#questUI p{margin:6px 0;font-size:14px;line-height:1.35}#questUI small{color:var(--mute)}
 #questUI .foot{justify-content:flex-end;flex-wrap:wrap}#questClose{margin-right:auto}
 #bagUI .foot{flex-wrap:wrap}#bagUI .foot button{white-space:nowrap}
+@media (max-width:440px){#bagUI .foot{display:grid;grid-template-columns:1fr 1fr}}
 #questUI>.panel{display:flex;flex-direction:column}#questUI>.panel>*{flex-shrink:0}
 #questUI #questBody{flex:0 1 auto;min-height:80px;max-height:420px;overflow-y:auto;overscroll-behavior:contain}
 #questBody .q{margin:6px 0;padding:8px 10px;border-radius:12px;background:#ffffff10}#questBody .q.ready{box-shadow:inset 0 0 0 2px var(--accent)}
@@ -160,6 +158,25 @@ body.bossfight #banner{top:38%}
 #hint{bottom:calc(var(--bar,90px) + 72px + env(safe-area-inset-bottom,0px))}
 .touch #prompt{bottom:calc(var(--bar,100px) + 18px + env(safe-area-inset-bottom,0px))}
 .touch #hint{bottom:calc(var(--bar,100px) + 72px + env(safe-area-inset-bottom,0px))}
+/* ---- touch targets ---- */
+.touch .sheet button,.touch button.quiet{min-height:44px}
+.touch #talkClose{min-height:44px}
+/* ---- settings ---- */
+#util #bSettings{display:flex;align-items:center;justify-content:center;min-width:44px}
+#bSettings svg{width:18px;height:18px;fill:var(--ink)}
+#setUI>.panel{display:flex;flex-direction:column}#setUI>.panel>*{flex-shrink:0}
+#setUI #setBody{flex:0 1 auto;min-height:80px;overflow-y:auto;overscroll-behavior:contain}
+#setUI h3{margin:10px 0 4px;font-size:13px;color:var(--accent);text-transform:uppercase;letter-spacing:.06em}
+#setUI .saveRow{margin:0}
+.slide{display:flex;align-items:center;gap:10px;font-size:14px}.slide span{width:74px}
+.slide input{flex:1;min-width:0;min-height:36px;margin:0;accent-color:var(--accent)}.touch .slide input{min-height:44px}
+.slide output{width:42px;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+#keys{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:13px}#keys dt{color:var(--mute)}#keys dd{margin:0}
+/* ---- first-task arrow ---- */
+#guide{z-index:3;position:absolute;left:0;top:0;width:34px;height:34px;pointer-events:none}
+#guide svg{display:block;width:100%;height:100%;fill:var(--accent);stroke:#17122b;stroke-width:1.6}
+/* a toast that has moved up pushes the tip above it */
+#prompt:not([hidden])~#toast:not([hidden])~#hint{bottom:calc(var(--bar,90px) + 118px + env(safe-area-inset-bottom,0px))}
 /* ---- screen sizes: widths first (widest to narrowest), then heights, then both ---- */
 @media (max-width:700px){
  body.bossfight #allyCard{display:none}
@@ -187,7 +204,6 @@ body.bossfight #banner{top:38%}
  .touch #acts button{padding-top:12px;padding-bottom:12px;font-size:12px}
  .touch #util{gap:4px}
  .touch #util button{padding:6px 7px}
- .touch #util #mute{padding:4px 2px;width:48px}
  body:not(.touch) #acts button{font-size:11px}
  #hud{width:136px}
  #tracker{width:136px;font-size:11px}
