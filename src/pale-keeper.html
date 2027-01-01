@@ -175,12 +175,16 @@ body.bossfight #banner{top:38%}
 @media (max-height:500px){#tracker{padding:3px 8px}#bossUI{padding:3px 10px 5px}}
 @media (max-height:500px) and (max-width:700px){#bossUI{top:calc(10px + env(safe-area-inset-top,0px));width:calc(100% - 320px);left:calc(50% + 24px)}body.bossfight #tracker{visibility:visible}}
 #bagUI .foot{flex-wrap:wrap}#bagUI .foot button{white-space:nowrap}
+#questBody{max-height:min(46vh,420px);overflow-y:auto;overscroll-behavior:contain}
+#questBody .q{margin:6px 0;padding:8px 10px;border-radius:12px;background:#ffffff10}#questBody .q.ready{box-shadow:inset 0 0 0 2px var(--accent)}
+#questBody .q>b{display:block;font-size:15px}#questBody .q p{margin:4px 0;font-size:13px}#questBody .q .item{padding:2px 0;font-size:13px}
+#questBody .q small{display:block;font-size:12px}#questBody .acts_{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 </style>
 <div id="stage"></div>
 <canvas id="map" width="300" height="300" role="img" aria-label="Map of the area around the keeper"></canvas>
 <button id="prompt" class="panel" hidden></button>
 <div id="talk" hidden><div class="panel" role="dialog" aria-labelledby="talkName"><h2 id="talkName"></h2><small id="talkRole"></small><p id="talkLine"></p><button id="talkClose" class="panel">Close</button></div></div>
-<div id="bagUI" class="sheet" hidden><div class="panel" role="dialog" aria-labelledby="bagTitle"><h2 id="bagTitle">Inventory</h2><div id="bagList"></div><p id="bagWarn" class="warn"></p><div class="foot"><button id="bagClose" class="panel">Close</button><button id="bagSaves" class="panel">Save &amp; Load</button><button id="gfx" class="panel">Graphics: Balanced</button><button id="comfort" class="panel">Combat Comfort: Full</button></div></div></div>
+<div id="bagUI" class="sheet" hidden><div class="panel" role="dialog" aria-labelledby="bagTitle"><h2 id="bagTitle">Inventory</h2><div id="bagList"></div><p id="bagWarn" class="warn"></p><div class="foot"><button id="bagClose" class="panel">Close</button><button id="bQuests" class="panel">Quests</button><button id="bagSaves" class="panel">Save &amp; Load</button><button id="gfx" class="panel">Graphics: Balanced</button><button id="comfort" class="panel">Combat Comfort: Full</button></div></div></div>
 <div id="campUI" class="sheet" hidden><div class="panel" role="dialog" aria-labelledby="campTitle"><h2 id="campTitle">Camp</h2><div id="cookList"></div><button id="rest" class="panel">Rest</button><p id="campWarn" class="warn"></p><button id="campClose" class="panel">Close</button></div></div>
 <div id="reel" class="panel" hidden role="group" aria-label="Reel in: press when the marker is in the middle"><span>Reel in!</span><div class="track"><i class="c"></i><i class="s"></i><i class="g"></i><b id="reelMark"></b></div></div>
 <div id="notice" class="panel" role="status" hidden></div>
@@ -210,7 +214,7 @@ body.bossfight #banner{top:38%}
 <div id="hud" class="panel"><div id="hpBar" role="meter" aria-label="Health" aria-valuemin="0"><i id="hpFill"></i><b id="hpText"></b></div><div class="purse" aria-label="Gold"><i class="coin"></i><b id="goldText">0</b></div><div id="lvRow"><b id="lvText">Lv 1</b><div id="xpBar"><i id="xpFill"></i></div></div><b id="zone"></b></div>
 <div id="tracker" class="panel" hidden><b id="trackName"></b><span id="trackGoal"></span></div>
 <div id="bossUI" class="panel" hidden><div class="bossHead"><b>Elder Brute</b><span id="bossPhase">Phase I</span></div><div id="bossBar"><i id="bossFill"></i><s></s><s></s></div></div>
-<div id="questUI" class="sheet" hidden><div class="panel" role="dialog" aria-labelledby="questTitle"><h2 id="questTitle">Oakhaven Noticeboard</h2><small id="questChain"></small><h3 id="questName"></h3><p id="questText"></p><div id="questBody"></div><p id="questReward"></p><p id="questBusy" class="warn good">In progress. Come back when it is done.</p><p id="questMsg" class="warn good" role="status"></p><div class="foot"><button id="questClose" class="panel">Close</button><button id="questRefuse" class="panel">Not now</button><button id="questAccept" class="panel">Accept</button><button id="questClaim" class="panel">Claim reward</button></div></div></div>
+<div id="questUI" class="sheet" hidden><div class="panel" role="dialog" aria-labelledby="questTitle"><h2 id="questTitle">Quests</h2><small id="questChain"></small><p id="questText"></p><div id="questBody"></div><p id="questMsg" class="warn good" role="status"></p><div class="foot"><button id="questClose" class="panel">Close</button><button id="questShop" class="panel" hidden>Open Shop</button></div></div></div>
 <div id="confirm" hidden><div class="panel" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle"><h2 id="confirmTitle">Erase saved progress?</h2><p>Gold, gear, spells, supplies and camps will be gone. Your sound setting stays.</p><button id="eraseNo" class="panel">Keep playing</button> <button id="eraseYes" class="panel">Erase</button></div></div>
 <div id="allyCard" class="panel"><div class="allyHead"><b>Rook</b><button id="allyOrders" class="panel" aria-label="Orders for Rook">Orders</button><button id="allyGear" class="panel" aria-label="Rook's gear">Gear</button></div><div id="allyHpBar" role="meter" aria-label="Rook's health" aria-valuemin="0" aria-valuemax="100"><i id="allyHp"></i></div><small id="allyTask"></small></div>
 <div id="wheel" hidden><div id="wheelRing" role="group" aria-label="Orders"></div></div>
@@ -641,6 +645,7 @@ function buildLanterns(flameMat){
  for(const geo of [rib,base,roof,link,flame,pane])geo.dispose();}
 
 // ================= OAKHAVEN =================
+const LANDMARK={forge:{x:-12,z:42},fountain:{x:-5,z:38},herbStall:{x:9,z:35},market:{x:9.5,z:45},mill:{x:7,z:16},cottages:[]};
 const spinners=[],lit=noLine(new THREE.MeshBasicMaterial({color:0xffd977})); // windows and lanterns, brightened after dark
 const oakFrom=scene.children.length;
 {const plaster=toon(0xf3e3c3),timber=toon(0x6d4634),thatch=toon(0xd9a94e),rock=toon(0xaab0bd),wood=toon(0x9a6a45),dark=toon(0x4a3550);
@@ -653,7 +658,7 @@ const oakFrom=scene.children.length;
  // timber and thatch cottages
  const roofShape=new THREE.Shape();roofShape.moveTo(-2.35,0);roofShape.lineTo(0,2.1);roofShape.lineTo(2.35,0);roofShape.closePath();
  const roofGeo=new THREE.ExtrudeGeometry(roofShape,{depth:5.6,bevelEnabled:false});roofGeo.translate(0,0,-2.8);
- for(const [x,z] of [[-15,31],[15,31],[-15,50],[15,49],[8,57]]){const face=Math.atan2(SAFE.x-x,SAFE.z-z),g=group(x,z,face);
+ for(const [x,z] of [[-15,31],[15,31],[-15,50],[15,49],[8,57]]){LANDMARK.cottages.push({x,z});const face=Math.atan2(SAFE.x-x,SAFE.z-z),g=group(x,z,face);
   box(4.8,2.5,3.6,plaster,0,1.25,0,g);box(5,.22,3.8,rock,0,.11,0,g);
   for(const sx of [-.9,.9])box(.16,2.48,.12,timber,sx,1.24,1.81,g);for(const sx of [-2.4,2.4])for(const sz of [-1.8,1.8])box(.22,2.48,.22,timber,sx,1.24,sz,g);box(4.95,.18,.14,timber,0,2.45,1.81,g);box(4.95,.12,.13,timber,0,1.35,1.81,g);
   for(const s of [-1,1]){const brace=box(.12,1.45,.1,timber,s*1.65,1.9,1.828,g);brace.rotation.z=s*.9;box(.8,.7,.1,timber,s*1.65,.95,1.83,g);box(.62,.52,.1,lit,s*1.65,.95,1.86,g);box(.06,.52,.11,timber,s*1.65,.95,1.87,g);box(.1,.7,.8,timber,s*2.4,1.3,0,g);box(.11,.52,.62,lit,s*2.43,1.3,0,g);}
@@ -669,7 +674,7 @@ const oakFrom=scene.children.length;
   spinners.push(hub);tall.push({group:tower,x:7,z:16,side:3.6,hub,hubY:6.7});addObstacle(7,16,2.4);blobs.push({x:7,z:16,s:7.5});}
  // fountain
  const water=flat(0x8fe6ee,.75);
- {const x=-5,z=38;mesh(new THREE.CylinderGeometry(2,2.15,.55,20),rock,x,.27,z);const pool=mesh(new THREE.CircleGeometry(1.75,20),water,x,.57,z);pool.rotation.x=-Math.PI/2;
+ {const {x,z}=LANDMARK.fountain;mesh(new THREE.CylinderGeometry(2,2.15,.55,20),rock,x,.27,z);const pool=mesh(new THREE.CircleGeometry(1.75,20),water,x,.57,z);pool.rotation.x=-Math.PI/2;
   mesh(new THREE.CylinderGeometry(.25,.4,1.5,10),rock,x,1.1,z);mesh(new THREE.CylinderGeometry(.85,.4,.3,14),rock,x,1.9,z);
   mesh(new THREE.SphereGeometry(.22,10,8),rock,x,2.2,z);for(let i=0;i<5;i++){const a=i/5*6.28;mesh(new THREE.CylinderGeometry(.04,.09,1.2,6),water,x+Math.cos(a)*.95,1.3,z+Math.sin(a)*.95);}
   addObstacle(x,z,2.2);blobs.push({x,z,s:6});}
@@ -680,11 +685,11 @@ const oakFrom=scene.children.length;
   const top=box(3,.12,1.9,noLine(new THREE.MeshToonMaterial({map:stripes(a,b),gradientMap:ramp})),0,2.32,.15,g);top.rotation.x=.22;
   for(let i=0;i<6;i++)mesh(new THREE.IcosahedronGeometry(.16,0),toon(goods[i%goods.length],false),-1+i*.4,1.07,(i%2)*.25-.1,g);
   const ax=Math.cos(face),az=-Math.sin(face);for(const s of [-.8,.8])addObstacle(x+ax*s,z+az*s,.85);blobs.push({x,z,s:4.4});return g;};
- const herbStall=stall(9,35,-.9,'#fff4df','#5aa56b',[0x6f9d55,0x9ccf6a,0xb9a4ff]);
+ const herbStall=stall(LANDMARK.herbStall.x,LANDMARK.herbStall.z,-.9,'#fff4df','#5aa56b',[0x6f9d55,0x9ccf6a,0xb9a4ff]);
  for(let i=0;i<7;i++){mesh(new THREE.ConeGeometry(.1,.42,6),toon(i%2?0x6f9d55:0xa7884a,false),-1.05+i*.35,1.95,.55,herbStall).rotation.x=Math.PI;}
- stall(9.5,45,-2.1,'#fff4df','#d4605c',[0xf2a23c,0xd4605c,0xffd36b]);
+ stall(LANDMARK.market.x,LANDMARK.market.z,-2.1,'#fff4df','#d4605c',[0xf2a23c,0xd4605c,0xffd36b]);
  // forge and anvil
- {const x=-12,z=42;box(2,1.5,1.6,rock,x,.75,z);box(.9,.6,.1,noLine(new THREE.MeshBasicMaterial({color:0xff8a2e})),x,.7,z+.83);box(.7,2.2,.7,rock,x-.5,2.4,z-.3);
+ {const {x,z}=LANDMARK.forge;box(2,1.5,1.6,rock,x,.75,z);box(.9,.6,.1,noLine(new THREE.MeshBasicMaterial({color:0xff8a2e})),x,.7,z+.83);box(.7,2.2,.7,rock,x-.5,2.4,z-.3);
   box(.5,.55,.45,timber,x+2,.28,z+.6);box(.95,.22,.4,dark,x+2,.68,z+.6);mesh(new THREE.ConeGeometry(.14,.45,8),dark,x+2.66,.69,z+.6).rotation.z=-Math.PI/2;
   addObstacle(x,z,1.25);addObstacle(x+2,z+.6,.5);blobs.push({x,z,s:4},{x:x+2,z:z+.6,s:1.7});}
  // noticeboard
@@ -862,7 +867,7 @@ const SPECIALISTS=[
  {name:'Iolen',role:'Arcanist Elder',icon:'M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z',x:-7.6,z:39.6,face:1.3,act:'read',
   look:{skin:0xf1cdb8,top:0x5b4a9c,accent:0x473880,trim:0x8ff3ff,hair:0xeeeaf6,style:'long',outfit:'robe',cape:0x7a66c0,beard:0xeeeaf6,iris:['#241050','#6a48c8','#d8c0ff'],size:1.03},
   lines:['The mill turns, so the valley still breathes. Keep it at your back to find home.','Something old and green sits in the northern courtyard. It has grown a crown.','Your lantern sings when the storm is gathered. Listen for it.']}];
-for(const s of SPECIALISTS){makeResident(s);s.p.root.position.set(s.x,0,s.z);s.p.root.rotation.y=s.aim?Math.atan2(s.aim[0]-s.x,s.aim[1]-s.z):s.face;addObstacle(s.x,s.z,.42);}
+for(const s of SPECIALISTS){makeResident(s);s.p.root.position.set(s.x,0,s.z);s.p.root.rotation.y=s.aim?Math.atan2(s.aim[0]-s.x,s.aim[1]-s.z):s.face;}
 
 // each entry in a round is [x, z, pastime, seconds, face-x, face-z]
 const VILLAGERS=[
@@ -927,12 +932,15 @@ function route(fx,fz,tx,tz){if(clearLine(fx,fz,tx,tz))return [[tx,tz]];
 // a chosen spot that falls inside a wall or a post is shifted to the nearest open ground
 function freeSpot(spot){for(let r=0;r<=1.6;r+=.2)for(let k=0;k<12;k++){const x=spot[0]+Math.sin(k*.5236)*r,z=spot[1]+Math.cos(k*.5236)*r;if(!blockedAt(x,z,.36)){spot[0]=x;spot[1]=z;return;}}}
 
-function updateResident(v,dt){const p=v.p,q=p.root.position,h=hero.root.position,dk=hyp(q.x-h.x,q.z-h.z),close=dk<2.8&&!over;v.t+=dt;
+function updateResident(v,dt){const p=v.p,q=p.root.position,h=hero.root.position,dk=hyp(q.x-h.x,q.z-h.z),close=dk<2.8&&!over;
+ // far out of sight, a townsperson only thinks every fourth frame
+ if(dk>60){v.lag=(v.lag||0)+dt;if((v.tick=(v.tick||0)+1)%4)return;dt=Math.min(.1,v.lag);v.lag=0;}else v.lag=0;v.t+=dt;
+ if(v.state==='act'&&v.pause<=0){const s=v.round[v.goal];if(hyp(s[0]-q.x,s[1]-q.z)>.7){v.state='walk';v.leg=-1;v.took=0;}}
  p.root.visible=dk<52;let act='idle',walking=false;
  const spot=v.round[v.goal];
  if(v.pause>0){v.pause-=dt;}
  else if(close&&v.state==='walk'){}
- else if(v.state==='walk'){if(v.leg!==v.goal){freeSpot(spot);v.leg=v.goal;v.path=route(q.x,q.z,spot[0],spot[1]);v.hop=0;if(!v.retried){v.took=0;v.limit=hyp(spot[0]-q.x,spot[1]-q.z)/v.pace*2+12;}}
+ else if(v.state==='walk'){if(v.leg!==v.goal){freeSpot(spot);v.leg=v.goal;v.path=v.scheduled||v.shopkeeper?townRoute(q.x,q.z,spot[0],spot[1]):route(q.x,q.z,spot[0],spot[1]);v.hop=0;if(!v.retried){v.took=0;v.limit=hyp(spot[0]-q.x,spot[1]-q.z)/v.pace*2+12;}}
   const dx=spot[0]-q.x,dz=spot[1]-q.z,d=hyp(dx,dz);let next=v.path[v.hop];if(v.hop<v.path.length-1&&hyp(next[0]-q.x,next[1]-q.z)<.35)next=v.path[++v.hop];
   v.took+=dt;if(d<.3){v.state='act';v.left=spot[3]*(.8+Math.random()*.5);v.stuck=0;v.leg=-1;v.retried=false;}
   else{const px=q.x,pz=q.z,a=walkFoe(v,next[0],next[1],v.pace,dt);pushOut(q,.34);dryStep(q,px,pz);turnFigure(p,a,dt,9);walking=true;
@@ -942,6 +950,7 @@ function updateResident(v,dt){const p=v.p,q=p.root.position,h=hero.root.position
    if(v.stuck>3.5||v.took>v.limit){v.stuck=v.took=0;v.goal=(v.goal+1)%v.round.length;v.leg=-1;v.retried=false;}}}
  else{act=spot[2];if(spot.length>4&&hyp(spot[0]-q.x,spot[1]-q.z)<.8)turnFigure(p,Math.atan2(spot[4]-q.x,spot[5]-q.z),dt,5);
   if((v.left-=dt)<=0){v.goal=(v.goal+1)%v.round.length;v.state='walk';v.took=0;}}
+ q.y=standHeight(q.x,q.z);syncStall(v);
  // people notice the keeper: they turn their heads, and wave on first meeting
  if(close){if(!v.greet){v.greet=1;v.wave=1.6;}}else if(dk>7)v.greet=0;
  if(v.wave>0)v.wave-=dt;
@@ -961,15 +970,14 @@ function animateResident(v,act,walking,dt,toward){const p=v.p;if(!p.root.visible
  p.torso.scale.z=1+Math.sin(v.t*2+p.phase)*.012;
  // a held tool rides the grip at the angle its pastime wants
  if(v.held&&v.props[v.held])v.props[v.held].rotation.x=v.held==='basket'?-(p.have[Q.rsx]+p.have[Q.rex]):v.held==='book'?-(p.have[Q.rsx]+p.have[Q.rex]):p.have[Q.wx]-.55;}
+const RESIDENTS=[...SPECIALISTS,...VILLAGERS];
 function updateTown(dt){
  for(let i=0;i<spinners.length;i++)spinners[i].rotation.z-=dt*.7;
- for(let i=0;i<SPECIALISTS.length;i++){const s=SPECIALISTS[i],p=s.p,h=hero.root.position,dk=hyp(s.x-h.x,s.z-h.z),close=dk<3.4&&!over;s.t+=dt;p.root.visible=dk<52;
-  turnFigure(p,close?Math.atan2(h.x-s.x,h.z-s.z):s.aim?Math.atan2(s.aim[0]-s.x,s.aim[1]-s.z):s.face,dt,4);
-  animateResident(s,close?(talking||menu?'chat':'idle'):s.act,false,dt,close?Math.atan2(h.x-s.x,h.z-s.z):null);}
+ for(let i=0;i<SPECIALISTS.length;i++)updateResident(SPECIALISTS[i],dt);
  for(let i=0;i<VILLAGERS.length;i++)updateResident(VILLAGERS[i],dt);
  // neighbours give each other space
- for(let i=0;i<VILLAGERS.length;i++){const a=VILLAGERS[i];if(a.state!=='walk')continue;const q=a.p.root.position;for(let j=0;j<VILLAGERS.length;j++){if(i===j)continue;const r=VILLAGERS[j].p.root.position,dx=q.x-r.x,dz=q.z-r.z,d=hyp(dx,dz);
-   if(d<.62&&d>0){const push=(.62-d)*Math.min(1,dt*8);q.x+=dx/d*push;q.z+=dz/d*push;}}}
+ for(let i=0;i<RESIDENTS.length;i++){const a=RESIDENTS[i];if(a.state!=='walk')continue;const q=a.p.root.position;for(let j=0;j<RESIDENTS.length;j++){if(i===j)continue;const r=RESIDENTS[j].p.root.position,dx=q.x-r.x,dz=q.z-r.z,d=hyp(dx,dz);
+   if(d<.85&&d>0){const push=(.85-d)*Math.min(1,dt*8);q.x+=dx/d*push;q.z+=dz/d*push;}}}
  updateSmoke(dt);}
 
 // ================= FERNHOLLOW =================
@@ -1193,9 +1201,13 @@ const SOUNDS={
  armourhit:()=>{tone('square',240,150,.09,.14);tone('triangle',880,830,.22,.16);hiss('bandpass',2100,1300,3,.08,.3,.002);},
  dodge:()=>{hiss('bandpass',900,3600,.9,.17,.42,.02);tone('sine',300,520,.12,.1);},
  slip:()=>{hiss('highpass',4200,2600,.8,.12,.2,.02);},
- tell:()=>{tone('sine',740,1110,.16,.3);tone('triangle',370,555,.16,.12);}};
+ tell:()=>{tone('sine',740,1110,.16,.3);tone('triangle',370,555,.16,.12);},
+ questTick:()=>{tone('sine',1319,1319,.16,.1);},
+ questReady:()=>{[880,1175].forEach((f,i)=>tone('sine',f,f,.3,.16,i*.1));},
+ questDone:()=>{[587,740,880,1175].forEach((f,i)=>tone('triangle',f,f,.35,.15,i*.08));},
+ questFresh:()=>{[988,784,988].forEach((f,i)=>tone('sine',f,f,.22,.11,i*.09));}};
 let pitchVar=1;
-const VARIED=new Set(['whoosh','thwack','thud','crit','armourhit','dodge','slip','tell','shellhit','petal','ebolt']),lastSound={},MIN_GAP={thwack:.05,crit:.07,armourhit:.07,shellhit:.06,tell:.2};
+const VARIED=new Set(['quest','questTick','questReady','questDone','questFresh','whoosh','thwack','thud','crit','armourhit','dodge','slip','tell','shellhit','petal','ebolt']),lastSound={},MIN_GAP={questTick:.35,thwack:.05,crit:.07,armourhit:.07,shellhit:.06,tell:.2};
 function sfx(name){if(!ac||muted||ac.state!=='running')return;const gap=MIN_GAP[name];if(gap){if(ac.currentTime-(lastSound[name]??-9)<gap)return;lastSound[name]=ac.currentTime;}
  pitchVar=VARIED.has(name)?1+(Math.random()*2-1)*.08:1;SOUNDS[name]();pitchVar=1;}
 function setMuted(m){muted=m;if(master)master.gain.value=m?0:.5;const b=$('mute');b.textContent=m?'Sound off':'Sound on';b.setAttribute('aria-pressed',String(m));try{localStorage.setItem('paleKeeperMuted',m?'1':'0');}catch{}}
@@ -1363,10 +1375,11 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=
  if(wheelOpen){if(k==='escape'){closeWheel();return;}if(k.startsWith('arrow')){e.preventDefault();pickWheel(wheelPick<0?0:(wheelPick+(k==='arrowleft'||k==='arrowup'?WHEEL.length-1:1))%WHEEL.length);return;}
   if(k==='enter'&&wheelPick>=0){e.preventDefault();const i=wheelPick;closeWheel();WHEEL[i].run();return;}}
  if(k==='escape'){closeTalk();closeMenu();cancelFishing();return;}
- if(k==='u'){if(!e.repeat&&!talking)toggleAlly();return;}
+ if(k==='u'){if(!e.repeat&&!talking&&menu!=='quest')toggleAlly();return;}
  if(!menu&&!talking){if(k==='t'){if(!e.repeat)openWheel(true);return;}if(k==='g'){if(!e.repeat)quickPing();return;}if(k==='z'){if(!e.repeat)setStance();return;}}
  if(k==='tab'){if(over)return;e.preventDefault();if(menu||talking)stepFocus(menu?menuEl():talkEl,e.shiftKey?-1:1);else if(!e.repeat)toggleInventory();return;}
  if(k==='i'){e.preventDefault();if(!e.repeat)toggleInventory();return;}
+ if(k==='j'){e.preventDefault();if(!e.repeat)toggleJournal();return;}
  if(menu){if(k.startsWith('arrow')){e.preventDefault();stepFocus(menuEl(),k==='arrowleft'||k==='arrowup'?-1:1);}
   else if(!e.repeat&&((k==='e'&&menu!=='bag')||(k==='c'&&menu==='camp'))){e.preventDefault();closeMenu();}
   // the keeper can stroll away from a shop, which closes it
@@ -1384,7 +1397,7 @@ let target=null,stall=0,ptr=null;const ray=new THREE.Raycaster(),ground=new THRE
 function setTarget(e,mark){const r=renderer.domElement.getBoundingClientRect();ray.setFromCamera(ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);const p=new THREE.Vector3();
  if(ray.ray.intersectPlane(ground,p)){p.x=clampB(p.x);p.z=clampB(p.z);target=p;stall=0;if(mark)shock(p,.7,0xffffff);}}
 function hints(touch){const t=touch?'Tap to move; drag to steer, lightly to sneak. Tap the prompt to talk, fish, gather or camp. Companion card: Orders and Gear. Pinch to zoom.'
- :'Move: WASD, arrow keys, or click. Space: swipe (chain three). Shift: dodge. Q or 1: spell one. V or 2: spell two. R: potion. F or right-click: bolt. Hold X: sneak. I or Tab: bag (Esc closes). Companion: hold T for orders, G ping, Z stance, U gear. C: camp. E: talk, fish, gather. Wheel: zoom. Right-drag: turn. 0: reset view. M: sound.';$('hint').textContent=t;$('overHint').textContent=t;
+ :'Move: WASD, arrow keys, or click. Space: swipe (chain three). Shift: dodge. Q or 1: spell one. V or 2: spell two. R: potion. F or right-click: bolt. Hold X: sneak. I or Tab: bag (Esc closes). J: quests. Companion: hold T for orders, G ping, Z stance, U gear. C: camp. E: talk, fish, gather. Wheel: zoom. Right-drag: turn. 0: reset view. M: sound.';$('hint').textContent=t;$('overHint').textContent=t;
  // desktop readouts are display only: out of the tab order and hidden from assistive technology
  if(touch)$('acts').removeAttribute('aria-hidden');else $('acts').setAttribute('aria-hidden','true');
  for(const id of ['bSwipe','bDash','bBolt','bStorm','bSpell2'])$(id).tabIndex=touch?0:-1;}
@@ -1454,7 +1467,7 @@ function separateFoes(){const h=hero.root.position;
   const dx=p.x-h.x,dz=p.z-h.z,near=KR+a.rad;if(dx*dx+dz*dz<near*near){const d=Math.sqrt(dx*dx+dz*dz),o=near-d;p.x+=(d?dx/d:1)*o;p.z+=(d?dz/d:0)*o;}
   settleFoe(a);}}}
 function separateVillagers(){const h=hero.root.position,gap=KR+.42;
- for(let i=0;i<VILLAGERS.length;i++){const q=VILLAGERS[i].p.root.position;let dx=q.x-h.x,dz=q.z-h.z,d=hyp(dx,dz);if(d>=gap)continue;
+ for(let i=0;i<RESIDENTS.length;i++){const q=RESIDENTS[i].p.root.position;let dx=q.x-h.x,dz=q.z-h.z,d=hyp(dx,dz);if(d>=gap)continue;
   const vx=q.x,vz=q.z,hx=h.x,hz=h.z,half=(gap-d)/2;q.x+=(d?dx/d:1)*half;q.z+=(d?dz/d:0)*half;pushOut(q,.42);dryStep(q,vx,vz);
   // the keeper takes whatever overlap the villager could not give up
   dx=h.x-q.x;dz=h.z-q.z;d=hyp(dx,dz);if(d<gap){h.x=q.x+(d?dx/d:-1)*gap;h.z=q.z+(d?dz/d:0)*gap;pushOut(h,KR);dryStep(h,hx,hz);}}}
@@ -1474,7 +1487,7 @@ const resources={wood:0,herb:0,rawMeat:0,hide:0,commonFish:0,silverFish:0,golden
   else{for(let i=0;i<6;i++){const s=mesh(new THREE.ConeGeometry(.08,.42,5),leaf,Math.cos(i)*.14,.19,Math.sin(i)*.14,g);s.rotation.set(Math.sin(i)*.55,0,-Math.cos(i)*.55);}for(let i=0;i<3;i++)mesh(new THREE.OctahedronGeometry(.065),bud,Math.cos(i*2.1)*.17,.46,Math.sin(i*2.1)*.17,g);}
   const glow=mesh(floorQuad,flat(type==='wood'?0xffd36b:0x8dffd9,.55,true,softTex),0,.05,0,g);glow.scale.set(1.7,1,1.7);
   RESOURCES.push({type,x,z,g,glow,away:0});}}
-function collect(n){if(n.away>0)return;n.away=90;n.g.visible=false;gain(n.type);grantXp(minor(4));questEvent(n.type);sfx('gather');number(n.g.position,'+1 '+(n.type==='wood'?'Wood':'Herbs'),false);}
+function collect(n){if(n.away>0)return;n.away=90;n.g.visible=false;gain(n.type);grantXp(minor(4));progress('gather',n.type,1,n);sfx('gather');number(n.g.position,'+1 '+(n.type==='wood'?'Wood':'Herbs'),false);}
 function updateResources(dt){const h=hero.root.position;for(let i=0;i<RESOURCES.length;i++){const n=RESOURCES[i];
  if(n.away>0){if(!frozen())n.away-=dt;if(n.away<=0)n.g.visible=true;continue;}
  n.pulse=.4+.25*Math.sin(clock*2.6+i);
@@ -1485,7 +1498,7 @@ const offer={verb:'',label:'',who:null,node:null,x:0,z:0,r:0,found:false},lineNo
 function consider(d,r,verb,label,who,node,x,z){if(d<r&&d/r<offer.best){offer.best=d/r;offer.found=true;offer.verb=verb;offer.label=label;offer.who=who;offer.node=node;offer.x=x;offer.z=z;offer.r=r;}}
 function findOffer(){const h=hero.root.position;offer.found=false;offer.best=1;
  consider(hyp(h.x-BOARD.x,h.z-BOARD.z),2.6,'Read','Noticeboard',null,null,BOARD.x,BOARD.z);
- for(let i=0;i<SPECIALISTS.length;i++){const s=SPECIALISTS[i];consider(hyp(h.x-s.x,h.z-s.z),2.8,'Trade',s.role,s,null,s.x,s.z);}
+ for(let i=0;i<SPECIALISTS.length;i++){const s=SPECIALISTS[i];consider(hyp(h.x-s.x,h.z-s.z),2.8,hasBusiness(s.name)?'Talk':'Trade',hasBusiness(s.name)?s.name:s.role,s,null,s.x,s.z);}
  for(let i=0;i<VILLAGERS.length;i++){const v=VILLAGERS[i],q=v.p.root.position;consider(hyp(h.x-q.x,h.z-q.z),2.3,'Talk',v.name,v,null,q.x,q.z);}
  if(canFish())consider(onDock(h.x,h.z)?Math.abs(h.x-DOCK.x0):Math.max(0,lakeDist(h.x,h.z)),onDock(h.x,h.z)?12.5:3.3,'Fish','Silverpond',null,null,h.x,h.z);
  for(const c of campsites)consider(hyp(h.x-c.x,h.z-c.z),3.6,'Camp','',null,null,c.x,c.z);
@@ -1497,10 +1510,11 @@ function interact(){if(over||frozen()||fishing||casting||stormActive||storm>0||g
  if(offer.node){if(offer.node.body)offer.node.pull=true;else collect(offer.node);return;}
  if(offer.verb==='Fish'){castFish();return;}if(offer.verb==='Camp'){openMenu('camp');return;}
  if(offer.verb==='Trade'){openShop(offer.who);return;}
+ if(offer.who&&offer.who.routine&&hasBusiness(offer.who.name)){openQuests('npc',offer.who);return;}
  if(offer.verb==='Read'){openBoard();return;}
  const who=offer.who,n=lineNo.get(who)||0;lineNo.set(who,n+1);
  talking={x:offer.x,z:offer.z,r:Math.min(offer.r,3),who};cancelSwipe();target=null;ptr=null;stick.set(0,0,0);for(const k in keys)keys[k]=false;
- $('talkName').textContent=who.name;$('talkRole').textContent=who.role||'Villager';$('talkLine').textContent=who.local?who.lines[n%who.lines.length]:n%2?who.lines[(n>>1)%who.lines.length]:npcHint(who.name);
+ $('talkName').textContent=who.name;$('talkRole').textContent=(who.role||'Villager')+(who.routine?' · '+who.routine:'');$('talkLine').textContent=who.local?who.lines[n%who.lines.length]:n%2?who.lines[(n>>1)%who.lines.length]:npcHint(who.name);
  if(who.p){const q=who.p.root.position;who.p.root.rotation.y=Math.atan2(hero.root.position.x-q.x,hero.root.position.z-q.z);hero.root.rotation.y=Math.atan2(q.x-hero.root.position.x,q.z-hero.root.position.z);if(who.pause!==undefined)who.pause=30;}
  talkEl.hidden=false;$('talkClose').focus();}
 function closeTalk(){if(!talking)return;if(talking.who.pause!==undefined)talking.who.pause=1;talking=null;talkEl.hidden=true;$('talkClose').blur();}
@@ -1601,10 +1615,10 @@ function dropLoot(at,type){let n=loot.find(o=>!o.on);
  if(!n){const oldest=list=>list.reduce((a,b)=>a.age>b.age?a:b),same=loot.filter(o=>o.type===type);
   if(same.length){oldest(same).count++;return;}
   // no pile of this kind to join: bank the oldest one before reusing it
-  n=oldest(loot);gain(n.type,n.count);if(n.type==='wood'||n.type==='herb')questEvent(n.type,n.count);}
+  n=oldest(loot);gain(n.type,n.count);if(n.type==='wood'||n.type==='herb')progress('gather',n.type,n.count,n.g.position);}
  dropSpot(at,tmpA);const {x,z}=tmpA;
  n.type=type;n.count=1;n.on=true;n.pull=false;n.age=0;n.g.position.set(x,0,z);n.main.material=n.extra.material=n.mats[type];n.halo.material.color.setHex(LOOT_TYPES[type].color);n.extra.visible=type==='wood'||type==='rawMeat';n.g.visible=true;}
-function takeLoot(n){n.on=false;n.pull=false;n.g.visible=false;gain(n.type,n.count);if(n.type==='wood'||n.type==='herb')questEvent(n.type,n.count);sfx('gather');number(n.g.position,'+'+n.count+' '+LOOT_TYPES[n.type].name,false);}
+function takeLoot(n){n.on=false;n.pull=false;n.g.visible=false;gain(n.type,n.count);if(n.type==='wood'||n.type==='herb')progress('gather',n.type,n.count,n.g.position);sfx('gather');number(n.g.position,'+'+n.count+' '+LOOT_TYPES[n.type].name,false);}
 function updateLoot(dt){const h=hero.root.position;for(let i=0;i<loot.length;i++){const n=loot[i];if(!n.on)continue;n.age+=dt;const p=n.g.position,d=flatDistance(p,h);
  if(!n.pull&&!over&&n.age>.5&&d<2.4)n.pull=true;
  if(n.pull){const sp=(7+n.age*2)*dt;if(d<=Math.max(.55,sp)){takeLoot(n);continue;}p.x+=(h.x-p.x)/d*sp;p.z+=(h.z-p.z)/d*sp;}
@@ -1734,7 +1748,7 @@ function fishPress(){if(!fishing)return false;
  if(fishing.state==='bite'){fishing.state='reel';fishing.t=0;fishing.mark=0;fishing.tick=0;biteEl.hidden=true;reelEl.hidden=false;sfx('reel');return true;}
  if(fishing.state==='reel'){finishReel(Math.abs(fishing.mark-.5));return true;}return false;}
 function finishReel(off){const type=off<=.04?'goldenFish':off<=.11?'silverFish':off<=.22?'commonFish':null;fishing.result=type;
- if(type){gain(type);grantXp(type==='goldenFish'?60:type==='silverFish'?24:minor(14));questEvent('fish');if(type==='goldenFish')questEvent('golden');sfx(type==='goldenFish'?'golden':'catch');number(hero.root.position,'+1 '+ITEMS[type].name,type==='goldenFish');ripple(fishing.to.x,fishing.to.z,1.6);}
+ if(type){gain(type);grantXp(type==='goldenFish'?60:type==='silverFish'?24:minor(14));progress('fish',type);sfx(type==='goldenFish'?'golden':'catch');number(hero.root.position,'+1 '+ITEMS[type].name,type==='goldenFish');ripple(fishing.to.x,fishing.to.z,1.6);}
  else{sfx('miss');notice('The fish slipped away.');ripple(fishing.to.x,fishing.to.z,1);}
  cancelFishing(true);return type;}
 function updateFishing(dt){
@@ -1779,7 +1793,7 @@ function craftCamp(){if(over||frozen()||fishing||casting||stormActive||storm>0||
  if(!place){notice('No clear ground for a camp here.');sfx('miss');return false;}
  resources.wood-=3;
  if(old){campsites.shift();for(const o of old.obstacles)removeObstacle(o);if(ally.camp===old)backToFollow('that camp was packed up.');notice('Your oldest camp was packed up.');}else notice('Camp pitched.');
- const c=pitchCamp(place.x,place.z,place.a,old);c.by='keeper';sfx('camp');dust(c.fire.position,10,1.6);questEvent('camp');saveGame();return true;}
+ const c=pitchCamp(place.x,place.z,place.a,old);c.by='keeper';sfx('camp');dust(c.fire.position,10,1.6);progress('camp','any');saveGame();return true;}
 function pitchCamp(x,z,a,c=campPool.find(p=>!campsites.includes(p))){c=c||campPool.find(p=>!campsites.includes(p));placeCamp(c,x,z,a);campsites.push(c);return c;}
 function placeCamp(c,x,z,a){const tx=x+Math.sin(a)*2.3,tz=z+Math.cos(a)*2.3;c.x=x;c.z=z;c.a=a;
  c.fire.position.set(x,0,z);c.tent.position.set(tx,0,tz);c.tent.rotation.y=a;c.fire.visible=c.tent.visible=true;
@@ -1799,7 +1813,7 @@ const ITEMS={wood:{name:'Wood',text:'Three build a campsite.'},herb:{name:'Herbs
  healthPotion:{name:'Health Potion',text:POTIONS.healthPotion.text,drink:true},windTonic:{name:'Wind Tonic',text:POTIONS.windTonic.text,drink:true},hunterDraught:{name:"Hunter's Draught",text:POTIONS.hunterDraught.text,drink:true}};
 let menu=null;const bagUI=$('bagUI'),campUI=$('campUI');
 function closeMenu(){if(!menu)return;menu=null;shop=null;bagUI.hidden=campUI.hidden=shopUI.hidden=questUI.hidden=allyUI.hidden=true;$('saveUI').hidden=true;if(document.activeElement)document.activeElement.blur();}
-const menuEl=()=>menu==='save'?saveUI:menu==='ally'?allyUI:menu==='bag'?bagUI:menu==='camp'?campUI:menu==='quest'?questUI:shopUI,renderMenu=()=>(menu==='save'?renderSave:menu==='ally'?renderAlly:menu==='bag'?renderBag:menu==='camp'?renderCamp:menu==='quest'?renderBoard:renderShop)();
+const menuEl=()=>menu==='save'?saveUI:menu==='ally'?allyUI:menu==='bag'?bagUI:menu==='camp'?campUI:menu==='quest'?questUI:shopUI,renderMenu=()=>(menu==='save'?renderSave:menu==='ally'?renderAlly:menu==='bag'?renderBag:menu==='camp'?renderCamp:menu==='quest'?renderQuests:renderShop)();
 function openMenu(name,prepare){if(over||talking)return;bufSwipe=bufDash=0;cancelFishing();cancelSwipe();cancelSpells();target=null;ptr=null;stick.set(0,0,0);for(const k in keys)keys[k]=false;
  menu=name;dashT=0;menuDanger=threatened();bagUI.hidden=name!=='bag';campUI.hidden=name!=='camp';shopUI.hidden=name!=='shop';questUI.hidden=name!=='quest';allyUI.hidden=name!=='ally';$('saveUI').hidden=name!=='save';closeWheel();if(prepare)prepare();
  renderMenu();const b=menuEl().querySelector('button:not(:disabled)');if(b)b.focus();}
@@ -1809,9 +1823,9 @@ function eat(id){if(over||!resources[id]||!ITEMS[id].eat)return false;if(threate
 function cookMeal(kind){const from={skewer:'rawMeat',common:'commonFish',silver:'silverFish',golden:'goldenFish'}[kind];if(over||!from||!resources[from]||!campNear(4))return false;
  if(threatened()){notice('Too dangerous to cook right now.');return false;}
  if(resources[kind==='skewer'?'heartySkewer':'grilledFish']+({common:1,silver:2,golden:4}[kind]||1)>9999){notice('You cannot carry any more meals.');return false;}
- resources[from]--;if(kind==='skewer')gain('heartySkewer');else gain('grilledFish',{common:1,silver:2,golden:4}[kind]);sfx('sizzle');grantXp(minor(8));questEvent('cook');saveGame();return true;}
+ resources[from]--;if(kind==='skewer')gain('heartySkewer');else gain('grilledFish',{common:1,silver:2,golden:4}[kind]);sfx('sizzle');grantXp(minor(8));progress('cook',kind==='skewer'?'skewer':'grilled');saveGame();return true;}
 function restAtCamp(){if(over||!campNear(4))return false;if(threatened()){notice('No resting with sprouts this close.');return false;}
- calmCombat();hp=maxHp();setTimeOfDay((tod.index+1)%3);closeMenu();notice('Rested. '+TIMES[tod.index].name+' falls.');questEvent('rest');saveGame();return true;}
+ calmCombat();hp=maxHp();setTimeOfDay((tod.index+1)%3);closeMenu();notice('Rested. '+TIMES[tod.index].name+' falls.');restPassed();progress('rest','any');saveGame();return true;}
 function renderBag(){const list=$('bagList'),danger=threatened(),held=list.contains(document.activeElement)?{...document.activeElement.dataset}:null;list.textContent='';list.appendChild(characterSheet());
  for(const id in ITEMS){const it=ITEMS[id],row=document.createElement('div');row.className='item';row.innerHTML='<span><b></b><small></small></span><em></em>';
   row.querySelector('b').textContent=it.name;row.querySelector('small').textContent=it.text;row.querySelector('em').textContent='×'+resources[id];
@@ -1838,6 +1852,7 @@ const TIMES=[
  {name:'Golden Dusk',sky:0xf3ad7e,near:34,far:185,hemi:0xffd9b4,bounce:0x6e5c8c,hemiI:1.25,sun:0xffa05a,sunI:1.7,dir:[-11,4.5,3],lamp:0xffdc7a,lake:0xd99fa8,ground:0xd9a98a,player:2.2,fire:6,stars:0},
  {name:'Starry Night',sky:0x1d2752,near:30,far:170,hemi:0x9fb4f0,bounce:0x454d80,hemiI:1.15,sun:0xaec4ff,sunI:1.0,dir:[5,9,-3],lamp:0xfff0ad,lake:0x3f86b8,ground:0x45547e,player:4,fire:13,stars:1}];
 const COLORS=['sky','hemi','bounce','sun','lamp','lake','ground'],NUMBERS=['near','far','hemiI','sunI','player','fire','stars'];
+let routinesOn=false;
 const tod={index:0,k:1,from:{},to:{},fire:4};
 const now_={};for(const k of COLORS){now_[k]=new THREE.Color(TIMES[0][k]);tod.from[k]=new THREE.Color();tod.to[k]=new THREE.Color();}for(const k of NUMBERS)now_[k]=TIMES[0][k];now_.dir=new THREE.Vector3(...TIMES[0].dir);tod.from.dir=new THREE.Vector3();tod.to.dir=new THREE.Vector3();
 const playerLight=new THREE.PointLight(0xffc27a,0,11,1.4);scene.add(playerLight);
@@ -1851,7 +1866,7 @@ function applyLight(){scene.background.copy(now_.sky);scene.fog.color.copy(now_.
 function setTimeOfDay(which,instant){const i=typeof which==='number'?((which%3)+3)%3:TIMES.findIndex(t=>t.name===which);if(i<0)return false;const t=TIMES[i];tod.index=i;tod.k=instant?1:0;
  for(const k of COLORS){tod.from[k].copy(now_[k]);tod.to[k].setHex(t[k]);if(instant)now_[k].setHex(t[k]);}
  for(const k of NUMBERS){tod.from[k]=now_[k];tod.to[k]=t[k];if(instant)now_[k]=t[k];}
- tod.from.dir.copy(now_.dir);tod.to.dir.set(...t.dir);if(instant)now_.dir.set(...t.dir);applyLight();return true;}
+ tod.from.dir.copy(now_.dir);tod.to.dir.set(...t.dir);if(instant)now_.dir.set(...t.dir);applyLight();if(routinesOn)applySchedules(true);return true;}
 function updateLight(dt){const h=hero.root.position;playerLight.position.set(h.x,3.4,h.z+.3);stars.position.set(camera.position.x,0,camera.position.z);
  if(tod.k>=1)return;tod.k=Math.min(1,tod.k+dt/2);const k=tod.k*tod.k*(3-2*tod.k);
  for(const n of COLORS)now_[n].lerpColors(tod.from[n],tod.to[n],k);for(const n of NUMBERS)now_[n]=tod.from[n]+(tod.to[n]-tod.from[n])*k;now_.dir.lerpVectors(tod.from.dir,tod.to.dir,k);applyLight();}
@@ -1978,8 +1993,8 @@ function buyItem(id){if(over)return false;const found=catalogOf(id);if(!found)re
  sfx(kind==='spells'?'unlock':'trade');
  // a first purchase of a spell fills an empty second slot
  if(kind==='spells'&&!spellSlots[1])spellSlots[1]=id;
- changed();return true;}
-function sellItem(id,all){if(over||!has(SELL,id)||!resources[id])return 0;const n=all?resources[id]:1,pay=n*SELL[id];resources[id]-=n;addGold(pay);sfx('trade');changed();return pay;}
+ changed();progress('buy',id);return true;}
+function sellItem(id,all){if(over||!has(SELL,id)||!resources[id])return 0;const n=all?resources[id]:1,pay=n*SELL[id];resources[id]-=n;addGold(pay);sfx('trade');changed();progress('sell',id,n);return pay;}
 
 // ================= SHOP DRAWER =================
 const shopUI=$('shopUI'),shopList=$('shopList');let shop=null,shopTab='buy';
@@ -2328,7 +2343,7 @@ function bossDown(){clearEncounter();boss.engaged=false;const p=boss.g.position.
  for(let i=0;i<3;i++){shock(p,4+i*2.5,[0xffe27a,0x9ff5e0,0xffffff][i],i*.18);}dust(p,20,4);
  for(let i=0;i<14;i++)dropCoin(p,15);
  hero_.kills++;if(first){owned.weapons.add('thornheart');notice('Trophy won: Thornheart Staff. Equip it at Bram.');}else addGold(150);
- grantXp(600);questEvent('boss');saveGame();}
+ grantXp(600);progress('boss','elder');saveGame();}
 
 // ================= TROPHY WEAPON =================
 {const w=new THREE.Group(),glow=new THREE.Group(),wood=inked(toon(0x3f5a3a),.0018),thorn=toon(0xd8b05a,false),heart=toon(0xff5a7a,false);heart.emissive.setHex(0xa01838);w.add(glow);
@@ -2339,12 +2354,12 @@ function bossDown(){clearEncounter();boss.engaged=false;const p=boss.g.position.
 // ================= KILLS, CLEARS AND REWARDS =================
 const KILL_XP={sprout:14,shell:30,blossom:26,deer:18,hare:10};
 function onKill(f){
- if(f.beast){grantXp(minor(KILL_XP[f.kind]));questEvent('hunt');return;}
+ if(f.beast){grantXp(minor(KILL_XP[f.kind]));progress('hunt',f.kind,1,f.g.position);return;}
  if(f.boss){bossDown();return;}
- if(f.temp){if(f.camp!==bossCamp){grantXp(minor(KILL_XP[f.kind||'sprout']));questEvent('kill:'+(f.kind||'sprout'));}return;}
+ if(f.temp){if(f.camp!==bossCamp){grantXp(minor(KILL_XP[f.kind||'sprout']));progress('defeat',f.kind||'sprout',1,f.g.position);}return;}
  const tier=f.camp.tier||1,fade=Math.max(.35,1-Math.max(0,hero_.level-tier*3)*.1);
- grantXp(KILL_XP[f.kind||'sprout']*(1+(tier-1)*.3)*fade);questEvent('kill:'+(f.kind||'sprout'));
- const m=f.camp.members;if(m.length&&m.every(o=>o===f||!live(o))){grantXp(30*tier*fade);questEvent('clear');questEvent('clear:'+f.camp.name);}}
+ grantXp(KILL_XP[f.kind||'sprout']*(1+(tier-1)*.3)*fade);progress('defeat',f.kind||'sprout',1,f.g.position);
+ const m=f.camp.members;if(m.length&&m.every(o=>o===f||!live(o))){grantXp(30*tier*fade);progress('clear',f.camp.name);}}
 
 // ================= NOTICEBOARD QUESTS =================
 const BOARD={x:5,z:42};
@@ -2355,75 +2370,237 @@ const beastAt=()=>nearestOf(wildlife,w=>live(w)?w.g.position:null);
 const kindAt=kind=>nearestOf(CAMPS,c=>c.members.some(f=>f.kind===kind&&live(f))?c:null);
 const liveCamp=()=>nearestOf(CAMPS,c=>!c.elder&&c.members.some(live)?c:null);
 const lakeSpot={x:DOCK.x0+2,z:DOCK.z};
-const G_=(key,label,need,where)=>({key,label,need,where});
-const QUESTS=[
- {name:'The West Meadow',text:'Sprouts have settled west of the plaza. Clear their camp.',goals:[G_('clear:West meadow camp','Camp cleared',1,()=>campAt('West meadow camp'))],reward:{gold:40,xp:60,items:{healthPotion:2}}},
- {name:'Stocking the Stores',text:'Wren needs kindling and leaves. Gather them from the valley.',goals:[G_('wood','Wood',4,()=>nodeAt('wood')),G_('herb','Herbs',3,()=>nodeAt('herb'))],reward:{gold:40,xp:70,items:{healthPotion:1}}},
- {name:'A Hunter\'s Supper',text:'Bring down game, then cook a meal at a campfire.',goals:[G_('hunt','Animals hunted',2,beastAt),G_('cook','Meals cooked',1,()=>nearestOf(campsites,c=>c))],reward:{gold:60,xp:90,items:{hunterDraught:1}}},
- {name:'Silverpond Gold',text:'Fill a basket at the lake, and land one rare Golden Fish.',goals:[G_('fish','Fish caught',3,()=>lakeSpot),G_('golden','Golden Fish',1,()=>lakeSpot)],reward:{gold:110,xp:130,items:{healthPotion:2}}},
- {name:'Night Under Canvas',text:'Pitch a field camp and rest beside its fire.',goals:[G_('camp','Camp pitched',1,null),G_('rest','Rested',1,()=>nearestOf(campsites,c=>c))],reward:{gold:50,xp:90,items:{windTonic:2,wood:3}}},
- {name:'Shells and Petals',text:'New menaces roam the far camps. Crack two Pebble Shells and cut down two Thorn Blossoms.',goals:[G_('kill:shell','Pebble Shells',2,()=>kindAt('shell')),G_('kill:blossom','Thorn Blossoms',2,()=>kindAt('blossom'))],reward:{gold:100,xp:190,items:{},gear:['armour','moss']}},
- {name:'The Northern Road',text:'Open the way north: clear the Glade and the Broken road.',goals:[G_('clear:Glade camp','Glade camp',1,()=>campAt('Glade camp')),G_('clear:Broken road camp','Broken road camp',1,()=>campAt('Broken road camp'))],reward:{gold:130,xp:240,items:{healthPotion:2,hunterDraught:1}}},
- {name:'The Elder\'s Crown',text:'The Elder Brute holds the ruined courtyard. Bring it down.',goals:[G_('boss','Elder Brute defeated',1,()=>ARENA)],reward:{gold:300,xp:450,items:{healthPotion:3}}}];
-const BOUNTIES=[
- {name:'Bounty: Camp Sweep',text:'Clear any two sprout camps.',goals:[G_('clear','Camps cleared',2,liveCamp)],reward:{gold:110,xp:140,items:{healthPotion:1}}},
- {name:'Bounty: Full Larder',text:'Hunt three animals and catch two fish.',goals:[G_('hunt','Animals hunted',3,beastAt),G_('fish','Fish caught',2,()=>lakeSpot)],reward:{gold:100,xp:130,items:{hunterDraught:1}}},
- {name:'Bounty: Shellbreaker',text:'Defeat three Pebble Shells.',goals:[G_('kill:shell','Pebble Shells',3,()=>kindAt('shell'))],reward:{gold:120,xp:150,items:{windTonic:1}}},
- {name:'Bounty: Thorn Cutting',text:'Defeat three Thorn Blossoms.',goals:[G_('kill:blossom','Thorn Blossoms',3,()=>kindAt('blossom'))],reward:{gold:120,xp:150,items:{healthPotion:1}}},
- {name:'Bounty: Old Grudge',text:'The Elder Brute has risen again. Put it down.',goals:[G_('boss','Elder Brute defeated',1,()=>ARENA)],reward:{gold:200,xp:250,items:{healthPotion:2}}}];
-const quest={stage:0,status:'offer',counts:[],bounty:0};
-const current=()=>quest.stage<QUESTS.length?QUESTS[quest.stage]:BOUNTIES[quest.bounty%BOUNTIES.length];
-function questEvent(key,n=1){if(quest.status!=='active')return;const q=current();let moved=false,done=true;
- q.goals.forEach((g,i)=>{if(g.key===key&&quest.counts[i]<g.need){quest.counts[i]=Math.min(g.need,quest.counts[i]+n);moved=true;}if(quest.counts[i]<g.need)done=false;});
- if(!moved)return;if(done){quest.status='claim';sfx('quest');notice('Task done. Return to the noticeboard.');}saveGame();}
-function acceptQuest(){if(over||quest.status!=='offer')return false;const q=current();quest.status='active';quest.counts=q.goals.map(()=>0);sfx('quest');
- // deeds that already stand are credited at once
- for(const g of q.goals){if(g.key.startsWith('clear:')){const c=campAt(g.key.slice(6));if(c&&!c.members.some(f=>f.on&&!f.dead))questEvent(g.key);}else if(g.key==='boss'&&quest.stage<QUESTS.length&&hero_.kills>0)questEvent(g.key);}
- saveGame();return true;}
+// ================= QUESTS AND BOUNTIES =================
+// Plain data only. Objective types are the events progress() receives, plus 'deliver', which is read from the pack.
+const ob=(type,target,count,label,extra)=>Object.assign({type,target,count,label},extra);
+const pay=(gold,xp,items={},gear)=>gear?{gold,xp,items,gear}:{gold,xp,items};
+const board=(id,title,kind,needs,zone,text,objectives,rewards,refresh)=>({id,title,kind,giver:'board',turnIn:'board',zone,text,needs,objectives,rewards,refresh});
+const npcJob=(id,title,kind,giver,turnIn,needs,zone,text,objectives,rewards,refresh)=>({id,title,kind,giver,turnIn,zone,text,needs,objectives,rewards,refresh});
+const QUEST_CONFIG=[
+ board('ch1','The West Meadow','quest',[],'Open meadow','Sprouts have settled west of the plaza. Clear their camp.',[ob('clear','West meadow camp',1,'Camp cleared')],pay(40,60,{healthPotion:2})),
+ board('ch2','Stocking the Stores','quest',['ch1'],'Whispering Woods','The village stores run low. Gather kindling and leaves from the valley.',[ob('gather','wood',4,'Wood'),ob('gather','herb',3,'Herbs')],pay(40,70,{healthPotion:1})),
+ board('ch3','A Hunter\'s Supper','quest',['ch2'],'Open meadow','Bring down game, then cook a meal at a campfire.',[ob('hunt','any',2,'Animals hunted'),ob('cook','any',1,'Meals cooked')],pay(60,90,{hunterDraught:1})),
+ board('ch4','Silverpond Gold','quest',['ch3'],'Silverpond Lake','Fill a basket at the lake, and land one rare Golden Fish.',[ob('fish','any',3,'Fish caught'),ob('fish','goldenFish',1,'Golden Fish')],pay(110,130,{healthPotion:2})),
+ board('ch5','Night Under Canvas','quest',['ch4'],'Open meadow','Pitch a field camp and rest beside its fire.',[ob('camp','any',1,'Camp pitched'),ob('rest','any',1,'Rested')],pay(50,90,{windTonic:2,wood:3})),
+ board('ch6','Shells and Petals','quest',['ch5'],'Northern Ruins','Crack two Pebble Shells and cut down two Thorn Blossoms at the far camps.',[ob('defeat','shell',2,'Pebble Shells'),ob('defeat','blossom',2,'Thorn Blossoms')],pay(100,190,{},['armour','moss'])),
+ board('ch7','The Northern Road','quest',['ch6'],'Northern Ruins','Open the road north: clear the Glade and the Broken road.',[ob('clear','Glade camp',1,'Glade camp'),ob('clear','Broken road camp',1,'Broken road camp')],pay(130,240,{healthPotion:2,hunterDraught:1})),
+ board('ch8','The Elder\'s Crown','quest',['ch7'],'Northern Ruins','The Elder Brute holds the ruined courtyard. Bring it down.',[ob('boss','elder',1,'Elder Brute defeated')],pay(300,450,{healthPotion:3})),
+ board('b_sweep','Camp Sweep','bounty',['ch1'],'Open meadow','Clear any two camps.',[ob('clear','any',2,'Camps cleared')],pay(110,140,{healthPotion:1}),{mode:'rests',count:3}),
+ board('b_larder','Full Larder','bounty',['ch1'],'Silverpond Lake','Hunt three animals and catch two fish.',[ob('hunt','any',3,'Animals hunted'),ob('fish','any',2,'Fish caught')],pay(100,130,{hunterDraught:1}),{mode:'seconds',count:240}),
+ board('b_shell','Shellbreaker','bounty',['ch6'],'Northern Ruins','Defeat three Pebble Shells.',[ob('defeat','shell',3,'Pebble Shells')],pay(120,150,{windTonic:1}),{mode:'seconds',count:240}),
+ board('b_thorn','Thorn Cutting','bounty',['ch6'],'Northern Ruins','Defeat three Thorn Blossoms.',[ob('defeat','blossom',3,'Thorn Blossoms')],pay(120,150,{healthPotion:1}),{mode:'seconds',count:240}),
+ board('b_grudge','Old Grudge','bounty',['ch8'],'Northern Ruins','The Elder Brute has risen again. Put it down.',[ob('boss','elder',1,'Elder Brute defeated')],pay(200,250,{healthPotion:2}),{mode:'rests',count:3}),
+ // ---- townsfolk
+ npcJob('wren_rack','Leaves for the Rack','quest','wren','wren',[],'Whispering Woods','The drying racks are bare. Bring back leaves and kindling from the Woods.',[ob('gather','herb',3,'Woods herbs',{zone:'woods'}),ob('gather','wood',3,'Woods branches',{zone:'woods'})],pay(35,60,{healthPotion:1})),
+ npcJob('bram_hides','Bellows Leather','quest','bram','bram',['wren_rack'],'Open meadow','My bellows have split. Hunt for hides and bring two to the forge.',[ob('hunt','any',2,'Animals hunted'),ob('deliver','hide',2,'Hides to hand over')],pay(80,80,{windTonic:1})),
+ npcJob('tansy_supper','Supper for the Fisher','quest','tansy','odo',[],'Silverpond Lake','Odo forgets to eat. Catch fish at Silverpond, grill one and take it to him.',[ob('fish','any',2,'Fish caught'),ob('cook','grilled',1,'Grilled at a camp'),ob('deliver','grilledFish',1,'Grilled Fish for Odo')],pay(60,80,{healthPotion:1})),
+ npcJob('iolen_watch','The Northern Watch','quest','iolen','iolen',['ch1'],'Northern Ruins','Stock a potion from Wren, then thin whatever prowls near the ruins.',[ob('buy','healthPotion',1,'Potion bought'),ob('defeat','any',3,'Foes near the ruins',{zone:'ruins'})],pay(90,140,{hunterDraught:1})),
+ npcJob('wren_order','Standing Herb Order','bounty','wren','wren',['wren_rack'],'Whispering Woods','Five fresh bundles of herbs, as often as you can spare them.',[ob('gather','herb',5,'Herbs gathered'),ob('deliver','herb',5,'Herbs to hand over')],pay(45,50),{mode:'rests',count:3}),
+ npcJob('iolen_patrol','Quiet the Courtyard','bounty','iolen','iolen',['iolen_watch'],'Northern Ruins','Keep the ruins quiet. Four foes, then come and tell me.',[ob('defeat','any',4,'Foes near the ruins',{zone:'ruins'})],pay(85,120,{healthPotion:1}),{mode:'seconds',count:300})];
+const QUEST_BY=Object.fromEntries(QUEST_CONFIG.map(q=>[q.id,q])),CHAPTERS=QUEST_CONFIG.filter(q=>/^ch\d$/.test(q.id));
+const GIVER_NAME={board:'the noticeboard',bram:'Bram',wren:'Wren',iolen:'Iolen',pim:'Pim',tansy:'Tansy',odo:'Odo'};
+const quests={active:{},done:new Set(),cool:{},pinned:null,finished:0,rev:0};
+const chapterCount=()=>CHAPTERS.reduce((n,q)=>n+(quests.done.has(q.id)?1:0),0);
+const needsLeft=q=>q.needs.filter(id=>!quests.done.has(id));
+const have_=(q,i)=>{const o=q.objectives[i];return o.type==='deliver'?Math.min(o.count,resources[o.target]):quests.active[q.id]?quests.active[q.id][i]:0;};
+const filled=q=>q.objectives.every((o,i)=>have_(q,i)>=o.count);
+function statusOf(id){const q=QUEST_BY[id];if(!q)return null;if(quests.active[id])return filled(q)?'ready':'active';
+ if(quests.cool[id]>0)return 'cooling';if(quests.done.has(id)&&q.kind==='quest')return 'done';return needsLeft(q).length?'locked':'available';}
+function coolText(q){const left=quests.cool[q.id];return q.refresh.mode==='rests'?'Returns after '+left+(left===1?' more rest':' more rests'):'Returns in '+Math.floor(left/60)+':'+String(Math.ceil(left)%60).padStart(2,'0');}
+const refreshText=r=>r.mode==='rests'?'Repeats after '+r.count+' rests':'Repeats every '+Math.round(r.count/60)+' min';
 function rewardText(r){const parts=[r.gold+' Gold',r.xp+' XP'];for(const k in r.items)parts.push(r.items[k]+' × '+ITEMS[k].name);if(r.gear){const item=ARMOUR[r.gear[1]];parts.push(owned[r.gear[0]].has(r.gear[1])?Math.round(item.price/2)+' bonus Gold':item.name);}return parts.join(', ');}
-function claimQuest(){if(over||quest.status!=='claim')return false;const q=current(),r=q.reward,fit=r.gear&&!owned[r.gear[0]].has(r.gear[1]),text=rewardText(r)+(fit?'. Bram will fit the new armour':'');
- addGold(r.gold);for(const k in r.items)gain(k,r.items[k]);if(r.gear){const [kind,id]=r.gear;if(owned[kind].has(id))addGold(Math.round(ARMOUR[id].price/2));else owned[kind].add(id);}
- if(quest.stage<QUESTS.length)quest.stage++;else quest.bounty++;quest.status='offer';quest.counts=[];sfx('trade');grantXp(r.xp);saveGame();return text;}
-const questUI=$('questUI'),questMsg=$('questMsg');
-function renderBoard(){const q=current(),s=quest.status,list=$('questBody');
- $('questName').textContent=q.name;$('questText').textContent=q.text;$('questChain').textContent=quest.stage<QUESTS.length?'Chapter '+(quest.stage+1)+' of '+QUESTS.length:'Rotating bounties · '+quest.bounty+' finished';
- list.textContent='';q.goals.forEach((g,i)=>{const row=document.createElement('div');row.className='item';row.innerHTML='<span><b></b></span><em></em>';row.querySelector('b').textContent=g.label;row.querySelector('em').textContent=(s==='offer'?0:quest.counts[i])+' / '+g.need;list.appendChild(row);});
- $('questReward').textContent='Reward: '+rewardText(q.reward);
- $('questAccept').hidden=$('questRefuse').hidden=s!=='offer';$('questClaim').hidden=s!=='claim';$('questBusy').hidden=s!=='active';}
-function openBoard(){if(over||talking)return false;openMenu('quest',()=>{questMsg.textContent='';});return true;}
-$('questAccept').addEventListener('click',()=>{if(acceptQuest()){questMsg.textContent=quest.status==='claim'?'Already done. Claim your reward.':'Task accepted.';renderBoard();(quest.status==='claim'?$('questClaim'):$('questClose')).focus();}});
-$('questRefuse').addEventListener('click',()=>{sfx('plop');questMsg.textContent='The notice stays pinned. Come back when you are ready.';$('questClose').focus();});
-$('questClaim').addEventListener('click',()=>{const got=claimQuest();if(got){questMsg.textContent='Received: '+got+'.';renderBoard();$('questAccept').focus();}});
+const inRuins=p=>hyp(p.x-RUINS.x,p.z-RUINS.z)<RUINS.r+13,inWoods=p=>p.x>WOODS.x0-3&&p.x<WOODS.x1+3&&p.z>WOODS.z0-3&&p.z<WOODS.z1+3;
+const ZONE_TEST={ruins:inRuins,woods:inWoods};
+// the one place objective counts ever change
+function progress(type,target,n=1,at){let moved=false,finished=null;
+ for(const id in quests.active){const q=QUEST_BY[id],counts=quests.active[id],was=filled(q);
+  for(let i=0;i<q.objectives.length;i++){const o=q.objectives[i];if(o.type!==type||(o.target!=='any'&&o.target!==target)||counts[i]>=o.count)continue;
+   if(o.zone&&!(at&&ZONE_TEST[o.zone](at)))continue;counts[i]=Math.min(o.count,counts[i]+n);moved=true;}
+  if(!was&&filled(q))finished=q;}
+ if(!moved)return false;quests.rev++;
+ if(finished){sfx('questReady');notice(finished.title+': return to '+GIVER_NAME[finished.turnIn]+'.');}else sfx('questTick');
+ saveGame();return true;}
+function acceptQuest(id){if(over||statusOf(id)!=='available')return false;const q=QUEST_BY[id];quests.active[id]=q.objectives.map(()=>0);quests.rev++;
+ if(!quests.pinned||!quests.active[quests.pinned])quests.pinned=id;sfx('quest');
+ // deeds that already stand are credited at once
+ q.objectives.forEach((o,i)=>{if(o.type==='clear'&&o.target!=='any'){const c=campAt(o.target);if(c&&!c.members.some(f=>f.on&&!f.dead))quests.active[id][i]=o.count;}else if(o.type==='boss'&&q.id==='ch8'&&hero_.kills>0)quests.active[id][i]=o.count;});
+ saveGame();return true;}
+let turnInError='';
+function turnInQuest(id){turnInError='';if(over||statusOf(id)!=='ready')return false;const q=QUEST_BY[id],r=q.rewards;
+ // work out the whole exchange first, so a full pack can never swallow a reward
+ const after={};for(const o of q.objectives)if(o.type==='deliver')after[o.target]=(after[o.target]??resources[o.target])-o.count;
+ for(const k in r.items){const total=(after[k]??resources[k])+r.items[k];if(total>9999){turnInError='Your pack cannot hold more '+ITEMS[k].name+'. Make space, then turn in.';return false;}after[k]=total;}
+ for(const k in after)resources[k]=after[k];addGold(r.gold);
+ const text=rewardText(r);if(r.gear){const [kind,gear]=r.gear;if(owned[kind].has(gear))addGold(Math.round(ARMOUR[gear].price/2));else owned[kind].add(gear);}
+ delete quests.active[id];if(q.kind==='quest')quests.done.add(id);else quests.cool[id]=q.refresh.count;quests.finished++;quests.rev++;
+ if(quests.pinned===id)quests.pinned=Object.keys(quests.active)[0]||null;sfx('questDone');grantXp(r.xp);saveGame();return text;}
+function pinQuest(id){if(!quests.active[id])return false;quests.pinned=quests.pinned===id?null:id;quests.rev++;saveGame();return true;}
+function refreshed(id){delete quests.cool[id];quests.rev++;sfx('questFresh');notice(QUEST_BY[id].title+' is available again.');autosave('bounty');}
+function restPassed(){for(const id in quests.cool)if(QUEST_BY[id].refresh.mode==='rests'&&--quests.cool[id]<=0)refreshed(id);}
+function coolTick(dt){for(const id in quests.cool)if(QUEST_BY[id].refresh.mode==='seconds'&&(quests.cool[id]-=dt)<=0)refreshed(id);}
+
+// ---- save shape: plain JSON, unknown ids dropped, counts clamped
+function questData(){const active={};for(const id in quests.active)active[id]=[...quests.active[id]];const cool={};for(const id in quests.cool)cool[id]=Math.ceil(quests.cool[id]);
+ return {active,done:[...quests.done],cool,pinned:quests.pinned,finished:quests.finished};}
+const OLD_BOUNTIES=['b_sweep','b_larder','b_shell','b_thorn','b_grudge'];
+function questClean(raw){const o=objOf(raw),out={active:{},done:[],cool:{},pinned:null,finished:0};
+ // a save from before quests were data: one noticeboard task at a time
+ if('stage' in o||'status' in o){const stage=whole(o.stage,8),bounty=whole(o.bounty,99999);for(let i=0;i<stage;i++)out.done.push('ch'+(i+1));out.finished=stage+bounty;
+  if(o.status==='active'||o.status==='claim'){const q=QUEST_BY[stage<8?'ch'+(stage+1):OLD_BOUNTIES[bounty%5]],c=listOf(o.counts);out.active[q.id]=q.objectives.map((g,i)=>o.status==='claim'?g.count:whole(c[i],g.count));out.pinned=q.id;}return out;}
+ for(const id of listOf(o.done))if(typeof id==='string'&&has(QUEST_BY,id)&&QUEST_BY[id].kind==='quest'&&!out.done.includes(id))out.done.push(id);
+ for(const [id,c] of Object.entries(objOf(o.active))){if(!has(QUEST_BY,id)||out.done.includes(id)||!Array.isArray(c))continue;out.active[id]=QUEST_BY[id].objectives.map((g,i)=>whole(c[i],g.count));}
+ for(const [id,v] of Object.entries(objOf(o.cool))){const q=has(QUEST_BY,id)?QUEST_BY[id]:null;if(!q||q.kind!=='bounty'||out.active[id])continue;const left=whole(v,q.refresh.count);if(left>0)out.cool[id]=left;}
+ out.pinned=typeof o.pinned==='string'&&has(out.active,o.pinned)?o.pinned:Object.keys(out.active)[0]||null;out.finished=whole(o.finished,999999);return out;}
+function loadQuests(d){const o=questClean(d);quests.active=o.active;quests.done=new Set(o.done);quests.cool=o.cool;quests.pinned=o.pinned;quests.finished=o.finished;quests.rev++;}
+
+// ---- where things are
+const residentBy=id=>SCHEDULED.find(v=>v.name.toLowerCase()===id);
+const giverPos=id=>id==='board'?BOARD:residentBy(id).p.root.position;
+function objectiveSpot(){const id=quests.pinned,q=id&&QUEST_BY[id];if(!q||!quests.active[id])return null;if(filled(q))return giverPos(q.turnIn);
+ const o=q.objectives.find((g,i)=>have_(q,i)<g.count);
+ if(o.type==='gather')return o.zone==='woods'?nearestOf(RESOURCES,n=>n.type===o.target&&n.away<=0&&inWoods(n)?n:null):nodeAt(o.target);
+ if(o.type==='hunt'||(o.type==='deliver'&&o.target==='hide'))return beastAt();
+ if(o.type==='fish')return lakeSpot;if(o.type==='deliver'&&o.target==='herb')return nodeAt('herb');
+ if(o.type==='cook'||o.type==='rest'||o.type==='deliver')return nearestOf(campsites,c=>c);
+ if(o.type==='clear')return o.target==='any'?liveCamp():campAt(o.target);if(o.type==='boss')return ARENA;
+ if(o.type==='buy')return giverPos('wren');
+ if(o.type==='defeat')return o.zone==='ruins'?RUINS:kindAt(o.target);return null;}
+
+// ---- the panel: noticeboard, journal and townsfolk share it
+const questUI=$('questUI'),questMsg=$('questMsg'),questList=$('questBody');
+const view={mode:'journal',who:null};
+const GREET={bram:['Steel is warm. What do you need?','Mind the sparks.','Off the anvil for now, but I can still help.'],wren:['Morning! The racks are hungry.','Dusk is the best time to draw from the fountain.','Quiet voices. The herbs are sleeping.'],
+ iolen:['The pages stir when you pass.','The light turns gold, and so do my notes.','The mill keeps turning. So must we.'],pim:['All clear on my side.','Gates are fine. Mostly.','I am awake. Completely awake.'],
+ tansy:['Fresh today!','Last of the peaches.','Come by in the morning.'],odo:['Quiet. They are biting.','A fair basket today.','The lake will keep till morning.']};
+const el_=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;};
+function entry(q,status,at){const box=el_('div','','q'+(status==='ready'?' ready':'')),head=el_('b',q.title);
+ if(q.kind==='bounty')head.appendChild(el_('em','Bounty','tag'));if(quests.pinned===q.id)head.appendChild(el_('em','Pinned','tag'));box.appendChild(head);
+ const where=view.mode==='npc'?q.zone:q.zone+' · '+(status==='ready'||status==='active'?'Turn in: '+GIVER_NAME[q.turnIn]:'From '+GIVER_NAME[q.giver]);box.appendChild(el_('small',where));
+ if(status!=='done'){box.appendChild(el_('p',q.text));
+  q.objectives.forEach((o,i)=>{const row=el_('div','','item');row.append(el_('span',o.label),el_('em',(status==='available'||status==='locked'||status==='cooling'?0:have_(q,i))+' / '+o.count));box.appendChild(row);});
+  box.appendChild(el_('small','Reward: '+rewardText(q.rewards)+(q.refresh?' · '+refreshText(q.refresh):'')));}
+ if(status==='locked')box.appendChild(el_('small','Needs: '+needsLeft(q).map(id=>QUEST_BY[id].title).join(', '),'warn'));
+ if(status==='cooling')box.appendChild(el_('small',coolText(q),'warn'));
+ const foot=el_('div','','acts_');const act=(key,label,fn,off)=>{const b=button(foot,key+':'+q.id,label,fn,off);return b;};
+ if(status==='available'&&q.giver===at)act('accept','Accept',()=>{if(acceptQuest(q.id)){questMsg.textContent=statusOf(q.id)==='ready'?'Already done. Turn it in.':'Accepted.';renderQuests();}});
+ if(status==='ready'&&q.turnIn===at)act('turnin','Turn In',()=>{const got=turnInQuest(q.id);questMsg.textContent=got?'Received: '+got+'.':turnInError;renderQuests();});
+ if(status==='ready'||status==='active')act('pin',quests.pinned===q.id?'Unpin':'Pin',()=>{pinQuest(q.id);renderQuests();});
+ if(foot.childNodes.length)box.appendChild(foot);return box;}
+const GROUPS=[['ready','Ready to turn in'],['active','In progress'],['available','Available'],['cooling','Refreshing'],['locked','Locked'],['done','Completed']];
+function renderQuests(){const focus=document.activeElement&&document.activeElement.dataset.key,top=questList.scrollTop,mode=view.mode,who=view.who,at=mode==='board'?'board':mode==='npc'?who.name.toLowerCase():null;
+ $('questTitle').textContent=mode==='board'?'Oakhaven Noticeboard':mode==='npc'?who.name:'Quests and Bounties';
+ $('questChain').textContent=mode==='npc'?who.role+' · '+who.routine:chapterCount()+' of '+CHAPTERS.length+' story chapters · '+quests.finished+' tasks finished';
+ $('questText').textContent=mode==='npc'?view.line:mode==='board'?'Story and bounties are posted here.':'Accept tasks at the board or from townsfolk. Pin one to follow it.';
+ $('questShop').hidden=!(mode==='npc'&&who.shopkeeper);questList.textContent='';
+ const mine=QUEST_CONFIG.filter(q=>mode==='journal'||q.giver===at||q.turnIn===at);let shown=0;
+ for(const [key,label] of GROUPS){
+  // townsfolk and the board list only what is theirs to hand out or take back right now
+  const list=mine.filter(q=>{const s=statusOf(q.id);if(s!==key)return false;if(mode!=='journal'&&s!=='ready'&&q.giver!==at)return s==='active';return !(mode==='npc'&&(s==='locked'||s==='done'));});
+  if(!list.length)continue;questList.appendChild(el_('h3',label));for(const q of list){questList.appendChild(entry(q,key,at));shown++;}}
+ if(!shown)questList.appendChild(el_('p',mode==='npc'?'Nothing to ask of you just now.':'No tasks yet.'));
+ questList.scrollTop=top;
+ if(focus){const b=questUI.querySelector('[data-key="'+focus+'"]:not(:disabled)')||$('questClose');b.focus({preventScroll:true});}}
+function openQuests(mode,who){if(over||talking)return false;if(menu)closeMenu();closeWheel();
+ openMenu('quest',()=>{view.mode=mode;view.who=who||null;questMsg.textContent='';questList.scrollTop=0;
+  if(who){const away=who.shopkeeper&&who.round[0]&&!SPOT_HOME[who.name].includes(who.spotIds&&who.spotIds[0]);
+   view.line=(GREET[who.name.toLowerCase()]||['Hello.','Evening.','Late, is it not?'])[tod.index]+(away?' (The shop stays open to you.)':'');}});return true;}
+const SPOT_HOME={Bram:['forge.anvil','forge.front'],Wren:['herb.stall','herb.side'],Iolen:['fountain.north','board.side']};
+const openBoard=()=>openQuests('board'),toggleJournal=()=>{if(menu==='quest'&&view.mode==='journal')closeMenu();else{closeTalk();openQuests('journal');}};
+// a townsperson with something to hand out, take back or talk over opens the panel; otherwise the usual chat or shop
+const hasBusiness=name=>{const id=name.toLowerCase();return QUEST_CONFIG.some(q=>{const s=statusOf(q.id);return (q.giver===id&&(s==='available'||s==='active'||s==='ready'||s==='cooling'))||(q.turnIn===id&&(s==='ready'||s==='active'));});};
 $('questClose').addEventListener('click',closeMenu);
-questUI.addEventListener('pointerdown',e=>{if(e.target===questUI){e.preventDefault();closeMenu();}});
-function resetQuests(){quest.stage=0;quest.status='offer';quest.counts=[];quest.bounty=0;}
-function loadQuests(d){const o=d&&typeof d==='object'?d:{};quest.stage=whole(o.stage,QUESTS.length);quest.bounty=whole(o.bounty,99999);
- quest.status=['offer','active','claim'].includes(o.status)?o.status:'offer';const c=Array.isArray(o.counts)?o.counts:[];
- quest.counts=quest.status==='offer'?[]:current().goals.map((g,i)=>quest.status==='claim'?g.need:whole(c[i],g.need));
- if(quest.status==='active'&&current().goals.every((g,i)=>quest.counts[i]>=g.need))quest.status='claim';}
+$('questShop').addEventListener('click',()=>{const who=view.who;closeMenu();openShop(who);});
+$('bQuests').addEventListener('click',()=>openQuests('journal'));
+
+// ---- markers over givers: one pooled mesh each, never batched, never casting
+const MARK_GEO={new:new THREE.OctahedronGeometry(.16).scale(1,1.5,1),ready:new THREE.TorusGeometry(.17,.05,8,20),busy:new THREE.SphereGeometry(.08,8,6)};
+const markMat=color=>noLine(new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,depthWrite:false,fog:false}));
+const MARK_MAT={new:markMat(0xffd257),ready:markMat(0x8ff6e6),busy:markMat(0xc9c2e8)};
+const markers=['board','bram','wren','iolen','pim','tansy','odo'].map(id=>{const m=new THREE.Mesh(MARK_GEO.new,MARK_MAT.new);m.visible=false;m.renderOrder=6;scene.add(m);return {id,m,state:null,at:null};});
+let markT=0;
+function markState(id){let busy=false,fresh=false;for(let i=0;i<QUEST_CONFIG.length;i++){const q=QUEST_CONFIG[i];if(q.giver!==id&&q.turnIn!==id)continue;const s=statusOf(q.id);
+  if(s==='ready'&&q.turnIn===id)return 'ready';if(s==='available'&&q.giver===id)fresh=true;else if(s==='active'&&q.turnIn===id)busy=true;}
+ return fresh?'new':busy?'busy':null;}
+function updateMarkers(raw){if((markT-=raw)<=0){markT=.25;for(let i=0;i<markers.length;i++){const k=markers[i];k.state=markState(k.id);k.at=giverPos(k.id);if(k.state){k.m.geometry=MARK_GEO[k.state];k.m.material=MARK_MAT[k.state];}}}
+ const h=hero.root.position,calm=comfort==='full'?1:comfort==='reduced'?.4:0;
+ for(let i=0;i<markers.length;i++){const k=markers[i],m=k.m,p=k.at;m.visible=!!k.state&&!over&&hyp(p.x-h.x,p.z-h.z)<42;if(!m.visible)continue;
+  m.position.set(p.x,(k.id==='board'?2.9:3.4)+Math.sin(clock*2+i)*.06*calm,p.z);m.rotation.y=k.state==='ready'?cam.yaw:clock*1.2;m.scale.setScalar(1+Math.sin(clock*2.4+i)*.07*calm);}}
+// where the familiar may glance when nothing else has its attention
+function questGlance(h){const id=quests.pinned,q=id&&quests.active[id]&&QUEST_BY[id];if(!q)return null;const p=giverPos(filled(q)?q.turnIn:q.giver);return hyp(p.x-h.x,p.z-h.z)<12?p:null;}
+
+// ================= DAILY ROUTINES =================
+// Spots are described relative to the landmark they belong to, so moving a prop moves everyone who uses it.
+const AT=(mark,dx,dz,act,secs,faceX,faceZ)=>({mark,dx,dz,act,secs,face:[faceX??0,faceZ??0]});
+const SPOTS={
+ 'forge.anvil':AT('forge',2.8,2.2,'hammer',14,2,.6),'forge.front':AT('forge',.6,2.6,'idle',6),
+ 'herb.stall':AT('herbStall',-1.8,1.6,'stir',14),'herb.side':AT('herbStall',-2.3,-1.4,'garden',8),
+ 'market.stall':AT('market',-1.8,-.9,'carry',9),'market.front':AT('market',-2.9,1.2,'chat',7,-4,2),
+ 'fountain.west':AT('fountain',-3.3,.2,'idle',6),'fountain.south':AT('fountain',.4,3.3,'stir',9),'fountain.east':AT('fountain',3.3,-.6,'sweep',9),'fountain.north':AT('fountain',-.6,-3.3,'read',14),
+ 'board.side':AT('board',-1.9,1.5,'read',16),'mill.foot':AT('mill',-3.4,2.6,'idle',9),
+ 'gate.north':AT('haven',0,-16.5,'idle',5,0,-22),'gate.east':AT('haven',14.5,-1,'idle',5,20,-1),'gate.west':AT('haven',-13.5,-3,'idle',5,-20,-4),
+ 'hearth.nw':AT('cottageNW',3.3,1.2,'idle',40,6,2),'hearth.ne':AT('cottageNE',-3.3,1.2,'idle',30,-6,2),'hearth.sw':AT('cottageSW',3.2,-1.6,'idle',30,6,-3),'hearth.se':AT('cottageSE',-3.2,-1.4,'idle',30,-6,-3),
+ 'dock.end':AT('dockEnd',1.4,0,'idle',14,-6,0),'dock.mid':AT('dockEnd',7,0,'stir',8,7,-3),'dock.foot':AT('dockFoot',1.3,0,'idle',8,-3,0)};
+const MARKS={forge:LANDMARK.forge,herbStall:LANDMARK.herbStall,market:LANDMARK.market,fountain:LANDMARK.fountain,board:BOARD,mill:LANDMARK.mill,haven:SAFE,
+ cottageNW:LANDMARK.cottages[0],cottageNE:LANDMARK.cottages[1],cottageSW:LANDMARK.cottages[2],cottageSE:LANDMARK.cottages[3],dockEnd:{x:DOCK.x0,z:DOCK.z},dockFoot:{x:DOCK.x1,z:DOCK.z}};
+// packages are weighed from the last to the first: the latest one that fits the hour and has a free spot wins
+const M=[0],D=[1],N=[2],ANY=[0,1,2];
+const pack=(when,label,...spots)=>({when,label,spots});
+const SCHEDULES={
+ Bram:[pack(ANY,'At the forge','forge.anvil'),pack(D,'Cooling the tools','forge.front','fountain.west','forge.anvil'),pack(N,'Resting by his hearth','hearth.nw')],
+ Wren:[pack(ANY,'Tending her stall','herb.stall'),pack(D,'Drawing from the fountain','fountain.south','herb.side','herb.stall'),pack(N,'Home for the night','hearth.se')],
+ Iolen:[pack(ANY,'Reading by the fountain','fountain.north'),pack(D,'Studying the noticeboard','board.side'),pack(N,'Watching the mill turn','mill.foot')],
+ Pim:[pack(ANY,'On patrol','gate.north','gate.east','gate.west'),pack(D,'Evening rounds','gate.west','fountain.east','gate.north'),pack(N,'Standing the night watch','gate.north','gate.east')],
+ Tansy:[pack(ANY,'Minding the market','market.stall','market.front'),pack(D,'Closing up','market.front','fountain.east','market.stall'),pack(N,'Home for the night','hearth.ne')],
+ Odo:[pack(ANY,'Fishing off the dock','dock.end','dock.mid','dock.foot'),pack(D,'Selling the catch','market.front','mill.foot'),pack(N,'Resting by his door','hearth.sw')]};
+const spotCache={},claimed=new Set(),SCHEDULED=[];
+function spotAt(id){let s=spotCache[id];if(!s){const d=SPOTS[id],m=MARKS[d.mark],p=[m.x+d.dx,m.z+d.dz];
+  // a spot that lands inside a prop slides to the nearest open ground
+  if(!walkable(p[0],p[1])||blockedAt(p[0],p[1],.36))freeSpot(p);
+  s=spotCache[id]=[p[0],p[1],d.act,d.secs,m.x+d.face[0],m.z+d.face[1]];}return s;}
+const usable=id=>!claimed.has(id)&&walkable(spotAt(id)[0],spotAt(id)[1]);
+function choosePackage(list,time){for(let i=list.length-1;i>=0;i--){const p=list[i];if(!p.when.includes(time))continue;const spots=p.spots.filter(usable);if(spots.length)return {label:p.label,spots};}
+ // everything taken: any free spot at all, and failing that stay where you are
+ for(const p of list){const spots=p.spots.filter(usable);if(spots.length)return {label:p.label,spots};}return null;}
+// the pier is only reachable from its landward end, so any trip on or off it goes through that point
+function townRoute(fx,fz,tx,tz){const a=onDock(fx,fz),b=onDock(tx,tz);if(a&&b)return [[tx,tz]];const gx=DOCK.x1+1.3,gz=DOCK.z;
+ if(b)return [...route(fx,fz,gx,gz),[tx,tz]];if(a)return [[gx,gz],...route(gx,gz,tx,tz)];return route(fx,fz,tx,tz);}
+const DOCK_Y=.085,standHeight=(x,z)=>onDock(x,z)?DOCK_Y:0;
+function applySchedules(snap){claimed.clear();
+ for(const v of SCHEDULED){const choice=choosePackage(SCHEDULES[v.name],tod.index),q=v.p.root.position;
+  if(!choice){v.round=[[q.x,q.z,'idle',20]];v.routine='Taking a breather';}
+  else{for(const id of choice.spots)claimed.add(id);v.round=choice.spots.map(id=>spotAt(id).slice());v.routine=choice.label;v.spotIds=choice.spots;}
+  v.goal=0;v.leg=-1;v.path=null;v.stuck=v.took=0;v.retried=false;v.pause=0;v.saying=0;
+  if(snap){const s=v.round[0];q.set(s[0],standHeight(s[0],s[1]),s[1]);v.state='act';v.left=s[3];v.p.fresh=true;v.g.rotation.y=s.length>4?Math.atan2(s[4]-s[0],s[5]-s[1]):v.g.rotation.y;syncStall(v);}
+  else{v.state='walk';}}}
+// shopkeepers carry their shop with them
+function syncStall(v){if(v.shopkeeper){v.x=v.p.root.position.x;v.z=v.p.root.position.z;}}
+for(const s of SPECIALISTS){s.shopkeeper=true;s.pace=1.2;s.says=[''];s.say=1e9;SCHEDULED.push(s);}
+for(const v of VILLAGERS)if(!v.local){v.scheduled=true;SCHEDULED.push(v);}
+routinesOn=true;applySchedules(true);
 
 // ================= DIALOGUE THAT FOLLOWS THE STORY =================
 const HINTS=['Read the board by the path. The west meadow needs a keeper.','Branches by the trees, herbs by the fallen logs. The board is asking.','Supper wants game and a fire. Press C once you carry 3 Wood.','The golden ones sit dead centre of the reel. Silverpond is west.','Pitch a camp away from the village and rest a while.','Shells crack to heavy weapons, spells, or a strike from behind. Blossoms hate being interrupted.','Clear the north road first. The Elder Brute hears everything from there.','The Elder Brute is stirring in the courtyard. Carry potions, and dash through its shockwaves.'];
 const ELDER_LINES=['The roots in the north grow restless. Begin with small deeds.','Every task you finish, the Brute feels. Keep on.','You gather strength well. The courtyard will ask all of it.','Silver water, golden scales. Patience will serve you against the Elder.','Rest is a weapon too. Remember that in the ruins.','Its children have learned new tricks: hard shells and sharp petals.','Only the road stands between you and the crown of thorns.','It is time. When it roars, stand back. When it pants, strike.'];
-function npcHint(name){if(hero_.kills>0&&quest.stage>=QUESTS.length-1)return name==='Iolen'?'The Brute fell by your lantern. It will rise again, smaller in our fears.':'Is it true? The Elder Brute, gone! The board still has work for you.';
- const i=Math.min(quest.stage,HINTS.length-1);return name==='Iolen'?ELDER_LINES[i]:HINTS[i];}
+function npcHint(name){const stage=chapterCount();if(hero_.kills>0&&stage>=CHAPTERS.length-1)return name==='Iolen'?'The Brute fell by your lantern. It will rise again, smaller in our fears.':'Is it true? The Elder Brute, gone! The board still has work for you.';
+ const i=Math.min(stage,HINTS.length-1);return name==='Iolen'?ELDER_LINES[i]:HINTS[i];}
 
 // ================= PASS FIVE: TRACKER, BOSS BAR AND FRAME UPDATE =================
 const lvText=$('lvText'),xpFill=$('xpFill'),trackEl=$('tracker'),trackName=$('trackName'),trackGoal=$('trackGoal'),bossUI=$('bossUI'),bossFill=$('bossFill'),bossPhaseEl=$('bossPhase');
-const boardBadge=floating('badge','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4l-1 12h-2zm0 15h4v3h-4z"/></svg>');
-function objective(){if(quest.status==='claim')return BOARD;if(quest.status!=='active')return null;const q=current(),i=q.goals.findIndex((g,n)=>quest.counts[n]<g.need);return i<0||!q.goals[i].where?null:q.goals[i].where();}
-function drawObjective(dot){dot(ally.g.position.x,ally.g.position.z,4,'#63e0f0',true);const t=objective();if(t){dot(t.x,t.z,8,'#fff2a0',true);dot(t.x,t.z,3,'#2b2448',true);}
+function drawObjective(dot){dot(ally.g.position.x,ally.g.position.z,4,'#63e0f0',true);const t=objectiveSpot();if(t){dot(t.x,t.z,8,'#fff2a0',true);dot(t.x,t.z,3,'#2b2448',true);}
  for(const f of foes)if(f.on&&!f.dead&&f.kind&&f.g.visible&&hyp(f.g.position.x-hero.root.position.x,f.g.position.z-hero.root.position.z)<24)dot(f.g.position.x,f.g.position.z,3.5,f.kind==='shell'?'#c8ccd8':'#ff7ac0');}
 function updateFive(dt){
  if(!frozen()){updateEnemyBolts(dt);updateHazards(dt);}
  const lv='Lv '+hero_.level;if(lvText.textContent!==lv)lvText.textContent=lv;
  xpFill.style.width=(hero_.level>=MAX_LEVEL?100:hero_.xp/xpNeed(hero_.level)*100)+'%';
- const on=quest.status!=='offer'&&!over;if(trackEl.hidden===on)trackEl.hidden=!on;
- if(on){const q=current(),name=q.name.replace('Bounty: ',''),goal=quest.status==='claim'?'Claim at the noticeboard':q.goals.map((g,i)=>g.label+' '+quest.counts[i]+'/'+g.need).join(' · ');
-  if(trackName.textContent!==name)trackName.textContent=name;if(trackGoal.textContent!==goal)trackGoal.textContent=goal;}
+ updateTracker(dt);
  const show=boss.engaged&&boss.on&&!boss.dead&&!over&&!frozen();if(bossUI.hidden===show){bossUI.hidden=!show;document.body.classList.toggle('bossfight',show);}
  if(show){bossFill.style.width=boss.hp/boss.max*100+'%';const t=['Phase I','Phase II','Phase III'][boss.phase_-1]+(boss.invuln>0?' · shielded':boss.state==='exhaust'?' · exhausted':'');if(bossPhaseEl.textContent!==t)bossPhaseEl.textContent=t;}
- showAt(boardBadge,BOARD.x,2.9,BOARD.z,quest.status==='active'?0:34);}
+}
+let trackRev=-1,trackT=0;
+function updateTracker(dt){if(!frozen())coolTick(dt);if((trackT-=dt)>0&&trackRev===quests.rev)return;trackT=.2;trackRev=quests.rev;
+ const id=quests.pinned,q=id&&quests.active[id]?QUEST_BY[id]:null,on=!!q&&!over;if(trackEl.hidden===on)trackEl.hidden=!on;if(!on)return;
+ const goal=filled(q)?'Turn in: '+GIVER_NAME[q.turnIn]:q.objectives.map((o,i)=>o.label+' '+have_(q,i)+'/'+o.count).join(' · ');
+ if(trackName.textContent!==q.title)trackName.textContent=q.title;if(trackGoal.textContent!==goal)trackGoal.textContent=goal;}
 function characterSheet(){const W=WEAPONS[equipped.weapon],el=document.createElement('div');el.id='sheetStats';
  const rows=[['Level',hero_.level+(hero_.level>=MAX_LEVEL?' (max)':' · '+hero_.xp+' / '+xpNeed(hero_.level)+' XP')],['Max HP',maxHp()],['Attack','×'+(W.dmg*attackPower()).toFixed(2)],['Damage blocked',Math.round((1-takenShare())*100)+'%'],['Spell power','×'+spellPower().toFixed(2)],['Crit',Math.round(critChance(W.crit)*100)+'%'],['Weapon',W.name],['Armour',ARMOUR[equipped.armour].name]];
  for(const [k,v] of rows){const a=document.createElement('span'),b=document.createElement('b');a.textContent=k;b.textContent=v;el.append(a,b);}return el;}
@@ -2458,7 +2635,7 @@ function familiarCue(h){let best=null,d=10;
  if(best){familiarThreat=true;return best;}familiarThreat=false;d=6;let node=null;
  for(let i=0;i<RESOURCES.length;i++){const n=RESOURCES[i];if(n.away>0)continue;const e=hyp(n.x-h.x,n.z-h.z);if(e<d){d=e;node=n;}}
  for(let i=0;i<loot.length;i++){const n=loot[i];if(!n.on||n.type!=='herb')continue;const e=flatDistance(n.g.position,h);if(e<d){d=e;node=n.g.position;}}
- return node;}
+ return node||questGlance(h);}
 let familiarThreat=false;
 function updateFamiliar(dt){if(!(dt>0))return;const F=familiar,h=hero.root.position,a=hero.root.rotation.y,fx0=Math.sin(a),fz0=Math.cos(a);
  if((F.lookT-=dt)<=0){F.lookT=.25;F.look=familiarCue(h);F.zone=zone;}
@@ -2643,7 +2820,7 @@ function orderGather(dt,type){
  ally.task='Gathering '+(type==='wood'?'wood':'herbs')+' '+ally.got+'/'+GATHER_CAP;
  if(!allyWalk(n.x,n.z,type==='wood'?.95:.72,ally.cfg.base.speed,dt,n)){ally.work=0;if(ally.stuck>4){ally.skip.add(n);ally.node=null;}return;}
  faceAlly(n.x,n.z,dt);ally.work+=dt;
- if(ally.work>=2.4/ally.cfg.roles.gather){ally.work=0;ally.node=null;n.away=90;n.g.visible=false;gain(type);ally.got++;grantXp(minor(2));questEvent(type);sfx('gather');number(n.g.position,'+1 '+(type==='wood'?'Wood':'Herbs'),false);
+ if(ally.work>=2.4/ally.cfg.roles.gather){ally.work=0;ally.node=null;n.away=90;n.g.visible=false;gain(type);ally.got++;grantXp(minor(2));progress('gather',type,1,n);sfx('gather');number(n.g.position,'+1 '+(type==='wood'?'Wood':'Herbs'),false);
   if(ally.got>=GATHER_CAP)backToFollow('satchel full, '+GATHER_CAP+' gathered.');}}
 function orderCamp(dt){
  if(!ally.camp&&!(ally.spot&&ally.spot.build)&&!planCamp()){backToFollow();return;}
@@ -2657,7 +2834,7 @@ function orderCamp(dt){
  faceAlly(s.x,s.z,dt);ally.work+=dt;
  if(ally.work>=3.5/ally.cfg.roles.camp){ally.work=0;
   if(!spotFor(s.x,s.z,.85)||campsites.length>=3||resources.wood<3){ally.spot=null;if(!planCamp())backToFollow();return;}
-  resources.wood-=3;ally.camp=pitchCamp(s.x,s.z,s.a);ally.camp.by='follower';ally.spot=null;sfx('camp');dust(ally.camp.fire.position,10,1.6);notice(ally.name+' pitched a camp.');questEvent('camp');saveGame();}}
+  resources.wood-=3;ally.camp=pitchCamp(s.x,s.z,s.a);ally.camp.by='follower';ally.spot=null;sfx('camp');dust(ally.camp.fire.position,10,1.6);notice(ally.name+' pitched a camp.');progress('camp','any');saveGame();}}
 function orderHunt(dt){
  ally.timer-=dt;
  // gather what the last kill dropped before heading back
@@ -2929,7 +3106,7 @@ new ResizeObserver(()=>document.body.style.setProperty('--bar',$('bar').offsetHe
 new ResizeObserver(()=>document.body.style.setProperty('--hud',$('hud').offsetHeight+'px')).observe($('hud'));
 // ================= SAVE SYSTEM (schema version 1) =================
 // One plain-JSON snapshot. Storage, import and migration all pass through readSave().
-const SAVE_KEY='paleKeeperSave',BACKUP_KEY='paleKeeperSave.backup',LEGACY_KEY='paleKeeperSaveV1',SAVE_APP='pale-keeper',SAVE_VERSION=1,CAMP_CAP=3;
+const SAVE_KEY='paleKeeperSave',BACKUP_KEY='paleKeeperSave.backup',LEGACY_KEY='paleKeeperSaveV1',SAVE_APP='pale-keeper',SAVE_VERSION=2,CAMP_CAP=3;
 let loading=false,ready=false,holdSave=false,saveWarned=false,lastSave='';
 const whole=(v,max)=>Number.isFinite(v)?Math.max(0,Math.min(max,Math.floor(v))):0;
 const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v),objOf=v=>isObj(v)?v:{},listOf=v=>Array.isArray(v)?v:[];
@@ -2948,7 +3125,7 @@ function saveData(){const p=hero.root.position,A=ally,F=familiar.root.position,f
    buffs:Object.fromEntries(Object.entries(activeBuffs).map(([k,v])=>[k,r2(Math.max(0,v))]))},
   gold,inventory:{...resources},owned:{weapons:[...owned.weapons],armour:[...owned.armour],spells:[...owned.spells]},
   equipped:{...equipped},spellSlots:[...spellSlots],
-  quest:{stage:quest.stage,status:quest.status,counts:[...quest.counts],bounty:quest.bounty},
+  quest:questData(),
   world:{time:tod.index,zone:zoneAt(p.x,p.z),
    camps:campsites.map(c=>({x:r2(c.x),z:r2(c.z),a:r2(c.a),by:c.by||'keeper'})),
    nodes:RESOURCES.filter(n=>n.away>0).map(n=>({x:r2(n.x),z:r2(n.z),type:n.type,left:Math.ceil(n.away)})),
@@ -2977,6 +3154,7 @@ function normalize(raw){
  else if(raw.app!==SAVE_APP)return fail('That is not a Pale Keeper save.');
  else if(!Number.isInteger(raw.version)||raw.version<1)return fail('This save has no readable version number.');
  else if(raw.version>SAVE_VERSION)return {ok:false,newer:true,error:'This save comes from a newer build (version '+raw.version+').'};
+ else from=raw.version;
  const P=objOf(d.player),W=objOf(d.world),F=objOf(d.follower),T=objOf(F.task);
  const level=Math.max(1,whole(P.level,MAX_LEVEL));
  const owns={};for(const [k,table,base] of [['weapons',WEAPONS,'lantern'],['armour',ARMOUR,'traveler'],['spells',SPELLS,'tornado']]){
@@ -2988,12 +3166,12 @@ function normalize(raw){
  const G=objOf(F.gear),gear={weapon:owns.weapons.includes(G.weapon)&&G.weapon!==weapon?G.weapon:null,armour:owns.armour.includes(G.armour)&&G.armour!==armour?G.armour:null};
  const point=o=>isObj(o)&&Number.isFinite(o.x)&&Number.isFinite(o.z)&&Math.abs(o.x)<BOUND&&Math.abs(o.z)<BOUND;
  const counts=map=>{const o={};for(const [k,v] of Object.entries(objOf(map)))if(talkers().some(t=>t.name===k))o[k]=whole(v,9999);return o;};
- const sx=coord(P.x,SPAWN.x),sz=coord(P.z,SPAWN.z),Q=objOf(d.quest);
+ const sx=coord(P.x,SPAWN.x),sz=coord(P.z,SPAWN.z);
  return {ok:true,from,data:{app:SAVE_APP,version:SAVE_VERSION,savedAt:typeof d.savedAt==='string'?d.savedAt:null,
   player:{x:sx,z:sz,facing:within(P.facing,-7,7,SPAWN.facing),hp:Number.isFinite(P.hp)&&P.hp>0?Math.min(P.hp,99999):null,level,
    xp:level>=MAX_LEVEL?0:whole(P.xp,xpNeed(level)-1),bossKills:whole(P.bossKills,99999),best:whole(P.best,999999),sneak:P.sneak===true,buffs},
   gold:whole(d.gold,999999),inventory:inv,owned:owns,equipped:{weapon,armour},spellSlots:[slot0,slot1],
-  quest:{stage:Q.stage,status:Q.status,counts:listOf(Q.counts),bounty:Q.bounty},
+  quest:questClean(d.quest),
   world:{time:whole(W.time,2),
    camps:listOf(W.camps).filter(c=>point(c)&&Number.isFinite(c.a)).slice(0,CAMP_CAP).map(c=>({x:c.x,z:c.z,a:c.a,by:pick(c.by,['keeper','follower'],'keeper')})),
    nodes:listOf(W.nodes).filter(point).slice(0,100).map(n=>({x:n.x,z:n.z,left:within(n.left,0,90,0)})),
@@ -3094,7 +3272,9 @@ function loadStored(){let got=storeGet(SAVE_KEY),legacy=false;
   if(r.newer){holdSave=true;storeSet(BACKUP_KEY,got.text);toast(r.error+' It has been left untouched; autosave is off.',true);}
   else{const kept=storeSet(BACKUP_KEY,got.text);if(!kept)holdSave=true;toast('Your saved game could not be read.'+(kept?' A copy was set aside.':' It has been left untouched.'),true);}
   console.warn('Saved progress could not be read:',r.error);return null;}
- r.legacy=legacy||r.from===0;return r;}
+ r.legacy=legacy||r.from===0;
+ // keep the pre-upgrade text once, in case this build ever needs to be rolled back
+ if(r.from<2&&storeGet(SAVE_KEY+'.v1').text===null)storeSet(SAVE_KEY+'.v1',got.text);return r;}
 function loadGame(){const r=loadStored();if(!r)return false;
  try{applySave(r.data);}catch(err){holdSave=true;console.warn('Saved progress could not be applied.',err);toast('Your saved game could not be loaded. It has been left untouched.',true);return false;}
  return true;}
@@ -3432,11 +3612,11 @@ function tick(now){
  if(zoneEl.textContent!==zone)zoneEl.textContent=zone;const cs=campStatus();if(campEl.textContent!==cs)campEl.textContent=cs;
   const c=combo>1?'Combo ×'+combo:'';if(comboEl.textContent!==c)comboEl.textContent=c;
  if(!frozen())hintT=Math.max(0,hintT-raw);hintEl.classList.toggle('gone',!hintT||over||frozen()||!!fishing||!promptEl.hidden);
- combatFx(raw);seatActors();updatePerf(raw);updateShadows();
+ combatFx(raw);seatActors();updateMarkers(raw);updatePerf(raw);updateShadows();
  outline.render(scene,camera);
 }
 renderer.setAnimationLoop(tick);
-window.keeper={setGraphics,get graphics(){return gfx;},perf:{clutter,lampPool,nodes:RESOURCES,nodeChunks,sun,renderer,get fx(){return fx.length;}},combat:{setComfort,get comfort(){return comfort;},calm:()=>calmCombat(),glints,heroPush,get heroStop(){return heroStop;},get buffers(){return [bufSwipe,bufDash];},get shake(){return shake;},doSwipe,doDash,hurt,damage,aggro,skinsOf,get hero(){return hero;},get heroHp(){return hp;},set heroHp(v){hp=v;},get dodge(){return dodge;},get dashT(){return dashT;},get cd(){return cd;}},VILLAGERS,SPECIALISTS,HOLLOW,makeFigure,ally,familiar,setOrder,setStance,allyGive,allyTake,quickPing,openAlly,hurtAlly,allyStats,openWheel,closeWheel,ALLY_ROSTER,allyShots,sound:soundDebug,get level(){return hero_.level;},get xp(){return hero_.xp;},xpNeed,grantXp,setLevel,quest,QUESTS,BOUNTIES,acceptQuest,claimQuest,questEvent,openBoard,boss,bossPhase,engageBoss:engage,spawnEnemy,adds,enemyBolts:ebolts,hazards:{rings,waves},get gold(){return gold;},set gold(v){gold=0;addGold(v);},WEAPONS,ARMOUR,SPELLS,POTIONS,equipped,owned,spellSlots,openShop,closeShop,buyItem,sellItem,equipWeapon,equipArmour,equipSpell,usePotion,castSpell,coins,saveGame,loadGame,resetSave,wildlife,loot,bolts,campsites,activeBuffs,get fishing(){return fishing&&fishing.state;},get timeOfDay(){return TIMES[tod.index].name;},setTimeOfDay,craftCamp,castFish,shootBolt,toggleInventory,cookMeal,scene,grid,CAMPS,SAFE,SPECIALISTS,VILLAGERS,RESOURCES,resources,interact,closeTalk,walkable,inSafe,get talking(){return !!talking;},get zone(){return zone;},get offer(){return offer.found?offer.verb:null;},cam,J,have,get audio(){return ac&&ac.state;},sfx,doSwipe,doStorm,doDash,restart,hurt,hero,foes,obstacles,damage,cd,renderer,goto:(x,z)=>{target=new THREE.Vector3(clampB(x),0,clampB(z));},get target(){return target;},get swing(){return swing;},get state(){return {hp,maxHp:maxHp(),combo,best,over,step,storm};}};
+window.keeper={quests:{config:QUEST_CONFIG,state:quests,status:statusOf,accept:acceptQuest,turnIn:turnInQuest,pin:pinQuest,progress,open:openQuests,data:questData,clean:questClean,get error(){return turnInError;}},routines:{spots:SPOTS,schedules:SCHEDULES,list:SCHEDULED,spotAt,apply:applySchedules,markers},setGraphics,get graphics(){return gfx;},perf:{clutter,lampPool,nodes:RESOURCES,nodeChunks,sun,renderer,get fx(){return fx.length;}},combat:{setComfort,get comfort(){return comfort;},calm:()=>calmCombat(),glints,heroPush,get heroStop(){return heroStop;},get buffers(){return [bufSwipe,bufDash];},get shake(){return shake;},doSwipe,doDash,hurt,damage,aggro,skinsOf,get hero(){return hero;},get heroHp(){return hp;},set heroHp(v){hp=v;},get dodge(){return dodge;},get dashT(){return dashT;},get cd(){return cd;}},VILLAGERS,SPECIALISTS,HOLLOW,makeFigure,ally,familiar,setOrder,setStance,allyGive,allyTake,quickPing,openAlly,hurtAlly,allyStats,openWheel,closeWheel,ALLY_ROSTER,allyShots,sound:soundDebug,get level(){return hero_.level;},get xp(){return hero_.xp;},xpNeed,grantXp,setLevel,openBoard,boss,bossPhase,engageBoss:engage,spawnEnemy,adds,enemyBolts:ebolts,hazards:{rings,waves},get gold(){return gold;},set gold(v){gold=0;addGold(v);},WEAPONS,ARMOUR,SPELLS,POTIONS,equipped,owned,spellSlots,openShop,closeShop,buyItem,sellItem,equipWeapon,equipArmour,equipSpell,usePotion,castSpell,coins,saveGame,loadGame,resetSave,wildlife,loot,bolts,campsites,activeBuffs,get fishing(){return fishing&&fishing.state;},get timeOfDay(){return TIMES[tod.index].name;},setTimeOfDay,craftCamp,castFish,shootBolt,toggleInventory,cookMeal,scene,grid,CAMPS,SAFE,SPECIALISTS,VILLAGERS,RESOURCES,resources,interact,closeTalk,walkable,inSafe,get talking(){return !!talking;},get zone(){return zone;},get offer(){return offer.found?offer.verb:null;},cam,J,have,get audio(){return ac&&ac.state;},sfx,doSwipe,doStorm,doDash,restart,hurt,hero,foes,obstacles,damage,cd,renderer,goto:(x,z)=>{target=new THREE.Vector3(clampB(x),0,clampB(z));},get target(){return target;},get swing(){return swing;},get state(){return {hp,maxHp:maxHp(),combo,best,over,step,storm};}};
 }
 main().catch(e=>{console.error(e);$('err').hidden=false;});
 </script>
