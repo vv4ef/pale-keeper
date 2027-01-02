@@ -68,7 +68,7 @@ test('every tip appears at its moment and is retired by doing the thing', async 
   try {
     await g.run(PLAYER_KIT);
     const ids = await g.run(() => keeper.tips.list.map(t => t.id));
-    assert.deepEqual(ids, ['potion', 'swipe', 'dodge', 'spell', 'move', 'board', 'journal', 'fish', 'gather', 'camp', 'rook']);
+    assert.deepEqual(ids, ['potion', 'ward', 'swipe', 'dodge', 'spell', 'move', 'board', 'journal', 'fish', 'gather', 'camp', 'rook']);
 
     const shown = await g.run(() => {
       const k = keeper, h = k.combat.hero.root, out = {};
@@ -76,6 +76,7 @@ test('every tip appears at its moment and is retired by doing the thing', async 
       const set = {
         potion: () => { tp(0, 45); k.resources.healthPotion = 1; k.combat.heroHp = 1; },
         swipe: foe, dodge: foe,
+        ward: () => { const c = k.CAMPS.find(c => c.name === 'East meadow camp'), w = revive(c.members.find(f => f.kind === 'warden')), t = revive(c.members.find(f => f !== w)); w.state = 'chase'; w.ward = t; t.wardBy = w; tp(w.g.position.x, w.g.position.z + 7); safe(); },
         spell: foe,
         move: () => tp(0, 45),
         board: () => tp(0, 45),

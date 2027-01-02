@@ -40,9 +40,9 @@ const DOCK={x0:-48,x1:-30,z:-2,half:1.35};
 const WOODS={x0:-34,x1:20,z0:-74,z1:-18,clearings:[{x:-14,z:-34,r:9},{x:6,z:-57,r:9},{x:-20,z:-60,r:6}]};
 const RUINS={x:37,z:-47,r:17};
 const CAMPS=[
- {name:'West meadow camp',x:-22,z:14,n:3,tier:1},{name:'East meadow camp',x:30,z:12,n:3,tier:1,mix:['sprout','sprout','blossom']},
- {name:'Glade camp',x:-14,z:-34,n:4,tier:2,mix:['sprout','sprout','shell','blossom']},{name:'Deepwood camp',x:6,z:-57,n:3,tier:3,mix:['sprout','shell','blossom']},
- {name:'Broken road camp',x:22,z:-28,n:3,tier:2,mix:['sprout','blossom','shell']},{name:'Far field camp',x:56,z:-14,n:4,tier:3,mix:['sprout','shell','shell','blossom']},
+ {name:'West meadow camp',x:-22,z:14,n:3,tier:1},{name:'East meadow camp',x:30,z:12,n:3,tier:1,mix:['sprout','warden','blossom']},
+ {name:'Glade camp',x:-14,z:-34,n:4,tier:2,mix:['sprout','warden','shell','blossom']},{name:'Deepwood camp',x:6,z:-57,n:3,tier:3,mix:['sprout','shell','blossom']},
+ {name:'Broken road camp',x:22,z:-28,n:3,tier:2,mix:['sprout','blossom','shell']},{name:'Far field camp',x:56,z:-14,n:4,tier:3,mix:['warden','shell','shell','blossom']},
  {name:'Elder courtyard',x:37,z:-49,n:2,tier:3,elder:true}];
 const REGIONS=[
  {name:'Oakhaven',test:(x,z)=>inSafe(x,z)},
@@ -690,8 +690,8 @@ const turnFigure=(p,a,dt,rate)=>{const d=a-p.root.rotation.y;p.root.rotation.y+=
 // ---- routes: a short grid search around the fountain, the well and the walls, worked out once per errand
 const STEP_=.55,HEADS=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 const clearLine=(a,b,c,d)=>{const n=Math.ceil(hyp(c-a,d-b)/.25);for(let i=1;i<n;i++)if(blockedAt(a+(c-a)*i/n,b+(d-b)*i/n,.33))return false;return true;};
-function route(fx,fz,tx,tz){if(clearLine(fx,fz,tx,tz))return [[tx,tz]];
- const x0=Math.min(fx,tx)-7,z0=Math.min(fz,tz)-7,W=Math.ceil((Math.abs(tx-fx)+14)/STEP_)+1,H=Math.ceil((Math.abs(tz-fz)+14)/STEP_)+1,N=W*H;
+function route(fx,fz,tx,tz,spare=7){if(clearLine(fx,fz,tx,tz))return [[tx,tz]];
+ const x0=Math.min(fx,tx)-spare,z0=Math.min(fz,tz)-spare,W=Math.ceil((Math.abs(tx-fx)+spare*2)/STEP_)+1,H=Math.ceil((Math.abs(tz-fz)+spare*2)/STEP_)+1,N=W*H;
  const cost=new Float32Array(N).fill(1e9),from=new Int32Array(N).fill(-1),done=new Uint8Array(N);
  const start=Math.round((fz-z0)/STEP_)*W+Math.round((fx-x0)/STEP_),gi=Math.round((tx-x0)/STEP_),gj=Math.round((tz-z0)/STEP_),goal=gj*W+gi;
  const open=[start];cost[start]=0;const rest=c=>hyp(c%W-gi,(c/W|0)-gj);
@@ -860,6 +860,22 @@ function makeBlossomFoe(){const g=new THREE.Group(),b=new THREE.Group();g.add(b)
   mesh(new THREE.ConeGeometry(.025,.09,5),thorn,0,.55,.0,q);q.rotation.x=.25;petals.push(q);}
  const aura=mesh(new THREE.PlaneGeometry(1.9,1.9),flat(0xff5fb5,0,true,softTex),0,1.1,.1,b);
  g.visible=false;scene.add(g);return Object.assign(blankFoe(g,b,shade,skin,'blossom',.5),{petals,aura,vines,head});}
+// A violet sprout with a lamp-like bud on a tall stalk. It hardly fights; it shields whoever does.
+function makeWardenFoe(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const shade=shadow(1.3,g);
+ const skin=toon(0x8a6fc4),pale=toon(0xb59ae6),leafM=toon(0xcbe85a),stem=inked(toon(0x5d7a45),.0016),dark=toon(0x241530,false),amber=noLine(new THREE.MeshBasicMaterial({color:0xffe27a})),bud=noLine(new THREE.MeshBasicMaterial({color:0xe6d4ff}));
+ mesh(new THREE.SphereGeometry(.42,14,12),skin,0,.46,0,b).scale.set(1,.98,.95);
+ mesh(new THREE.SphereGeometry(.27,12,10),pale,0,.36,.2,b).scale.set(1,.8,.72);
+ for(const x of [-.13,.13]){mesh(new THREE.SphereGeometry(.075,8,8),dark,x,.58,.365,b);mesh(new THREE.SphereGeometry(.03,6,6),amber,x*.96,.595,.432,b);}
+ for(let i=0;i<6;i++){const a=i/6*6.283,l=mesh(new THREE.ConeGeometry(.11,.34,4),leafM,Math.sin(a)*.36,.72,Math.cos(a)*.36,b);l.rotation.set(Math.cos(a)*1.9,0,-Math.sin(a)*1.9);l.scale.z=.45;}
+ const stalk=new THREE.Group();stalk.position.set(0,.82,-.05);b.add(stalk);
+ mesh(new THREE.CylinderGeometry(.04,.065,.66,6),stem,0,.3,0,stalk);
+ mesh(new THREE.SphereGeometry(.18,12,10),bud,0,.76,0,stalk).scale.y=1.2;
+ for(let i=0;i<3;i++){const a=i/3*6.283,q=mesh(new THREE.ConeGeometry(.085,.32,4),pale,Math.sin(a)*.13,.65,Math.cos(a)*.13,stalk);q.rotation.set(Math.cos(a)*.6,0,-Math.sin(a)*.6);q.scale.z=.45;}
+ // the ward lives in the world, so that it can sit on whoever it protects
+ const wardFx=new THREE.Group(),dome=mesh(new THREE.SphereGeometry(1,20,14),flat(0xb98cff,.3),0,.5,0,wardFx),halo=mesh(new THREE.RingGeometry(.84,1,36).rotateX(-Math.PI/2),flat(0xe6d4ff,.9),0,.09,0,wardFx);
+ const beads=new THREE.InstancedMesh(new THREE.SphereGeometry(.085,8,6),flat(0xe6d4ff,.95),9);beads.frustumCulled=false;
+ wardFx.visible=beads.visible=g.visible=false;scene.add(wardFx,beads,g);
+ return Object.assign(blankFoe(g,b,shade,skin,'warden',.48),{stalk,wardFx,dome,halo,beads,ward:null,next:null});}
 function makeSprout(elder){const g=new THREE.Group(),b=new THREE.Group(),shape=new THREE.Group();g.add(b);b.add(shape);const shade=shadow(elder?3:1.2,g);
  const skin=toon(elder?0x4f8a62:0x3fa27a);mesh(new THREE.SphereGeometry(.45,14,12),skin,0,.45,0,shape).scale.y=.9;
  const e=toon(elder?0xffe08a:0x1b2030,false);for(const x of [-.14,.14])mesh(new THREE.SphereGeometry(elder?.055:.07,8,8),e,x,.55,.41,shape);
@@ -870,9 +886,9 @@ function makeSprout(elder){const g=new THREE.Group(),b=new THREE.Group(),shape=n
  g.visible=false;scene.add(g);
  return {g,b,skin,shade,elder,size:elder?2.3:1,rad:elder?1.05:FR,on:false,state:'idle',px:0,pz:0,t:0,hp:0,max:elder?3000:380,hit:0,dead:0,struck:false,v:new THREE.Vector3(),dir:new THREE.Vector3(),home:new THREE.Vector3(),camp:null,phase:0};}
 for(const c of CAMPS){c.members=[];c.timer=0;const n=c.n+(c.elder?1:0);
- for(let i=0;i<n;i++){const elder=!!c.elder&&i===0,kind=(c.mix&&c.mix[i])||'sprout',f=kind==='shell'?makeShellFoe():kind==='blossom'?makeBlossomFoe():makeSprout(elder);f.camp=c;f.phase=foes.length;const a=i/n*6.28+c.x;
+ for(let i=0;i<n;i++){const elder=!!c.elder&&i===0,kind=(c.mix&&c.mix[i])||'sprout',f=kind==='shell'?makeShellFoe():kind==='blossom'?makeBlossomFoe():kind==='warden'?makeWardenFoe():makeSprout(elder);f.camp=c;f.phase=foes.length;const a=i/n*6.28+c.x;
   f.home.set(c.x+(elder?0:Math.cos(a)*(c.elder?5:2.8)),0,c.z+(elder?0:Math.sin(a)*(c.elder?5:2.8)));pushOut(f.home,f.rad);foes.push(f);c.members.push(f);}}
-function wake(f){if(f.ai)restoreFoe(f);f.chill=0;f.hit=0;f.v.set(0,0,0);f.skin.emissive.setScalar(0);f.b.scale.set(1,1,1);f.b.position.y=0;f.mark=false;f.g.scale.setScalar(.01);f.g.position.copy(f.home);f.on=true;f.dead=0;f.hp=f.max;f.state='spawn';f.t=.6;}
+function wake(f){if(f.ai)restoreFoe(f);f.wardBy=null;f.chill=0;f.hit=0;f.v.set(0,0,0);f.skin.emissive.setScalar(0);f.b.scale.set(1,1,1);f.b.position.y=0;f.mark=false;f.g.scale.setScalar(.01);f.g.position.copy(f.home);f.on=true;f.dead=0;f.hp=f.max;f.state='spawn';f.t=.6;}
 for(const f of foes)wake(f);
 
 // effect system: each effect is a mesh with a life and an update
@@ -978,6 +994,7 @@ const SOUNDS={
  shellhit:()=>{tone('square',190,120,.08,.16);hiss('lowpass',900,300,1,.09,.35,.003);},
  crack:()=>{hiss('highpass',1800,500,.8,.3,.7,.002);tone('square',140,45,.3,.3);tone('triangle',900,200,.18,.22,.02);},
  petal:()=>{tone('sine',500,980,.8,.14);},
+ ward:()=>{[392,587,784].forEach((f,i)=>tone('sine',f,f*1.02,.4,.12,i*.07));},
  ebolt:()=>{tone('sawtooth',620,240,.22,.1);},
  slamhit:()=>{tone('sine',90,30,.4,.85);hiss('lowpass',500,80,.7,.3,.5,.004);},
  roar:()=>{tone('sawtooth',120,55,1,.28);tone('sawtooth',183,70,.9,.18);hiss('lowpass',600,150,1.5,1,.45,.1);},
@@ -1016,17 +1033,17 @@ const ARMOUR={
  silver:{name:'Silver Knight Mantle',hatStyle:'fullHelm',price:320,text:'Pale steel pauldrons over deep slate.',hp:170,guard:.22,colors:{primary:0xd9e1ee,trim:0x9fadc4,dark:0x343d54,gem:0x9fd4ff,glow:0x4a9ae0,cloth:0x46557a,mantle:0x7788a8}},
  suncrest:{name:'Suncrest Plate',hatStyle:'fullHelm',price:600,text:'Winged ivory and burnished gold.',hp:220,guard:.34,colors:{primary:0xfff4da,trim:0xf2b52e,dark:0x6b4a2a,gem:0xffe27a,glow:0xe8a020,cloth:0xb9803a,mantle:0xf6dfa6}}};
 const SPELLS={
- tornado:{name:'Tornado',short:'Tornado',key:'storm',cd:5,price:0,text:'A marked whirlwind with a crashing finisher.'},
- frost:{name:'Frost Nova',short:'Frost',key:'frost',cd:7,price:160,text:'Ice ring that damages, slows and breaks windups.'},
- flare:{name:'Lantern Flare',short:'Flare',key:'flare',cd:6,price:220,text:'A fireball that bursts and staggers a whole group.'},
- gale:{name:'Gale Dash',short:'Gale',key:'gale',cd:4.5,price:200,text:'Rush through foes, untouchable for a moment.'}};
+ tornado:{name:'Tornado',short:'Tornado',key:'storm',cd:5,price:0,text:'For crowds: a whirlwind around you with a crashing finisher.'},
+ frost:{name:'Frost Nova',short:'Frost',key:'frost',cd:7,price:160,text:'To stop them: an ice ring that slows and breaks wind-ups.'},
+ flare:{name:'Lantern Flare',short:'Flare',key:'flare',cd:6,price:220,text:'For the back line: a fireball that flies far and staggers a group.'},
+ gale:{name:'Gale Dash',short:'Gale',key:'gale',cd:4.5,price:200,text:'To get there: rush through a front line, untouchable for a moment.'}};
 const POTIONS={
  healthPotion:{name:'Health Potion',price:25,text:'Restores 60% of max HP. Works mid fight.'},
  windTonic:{name:'Wind Tonic',price:35,text:'30s of faster cooldowns and +20% speed.'},
  hunterDraught:{name:"Hunter's Draught",price:40,text:'30s of +25% critical chance.'}};
 const BUNDLE={name:'Wood Bundle',price:30,wood:5,text:'Five Wood, enough for a camp with spares.'};
 const SELL={hide:14,wood:3,herb:4,commonFish:5,silverFish:15,goldenFish:45,heartySkewer:16,grilledFish:8};
-let gold=0,galeT=0,strikeSpell=false;
+let gold=0,galeT=0,strikeSpell=false,byBolt=false;
 const MAX_LEVEL=15,hero_={level:1,xp:0,kills:0},HPT=[1,1,1.25,1.55],DMT=[1,1,1.2,1.4];
 const attackPower=()=>1+.04*(hero_.level-1),spellPower=()=>1+.05*(hero_.level-1);
 const takenShare=()=>(1-ARMOUR[equipped.armour].guard)*(1-Math.min(.21,.015*(hero_.level-1)));
@@ -1052,8 +1069,9 @@ function damage(f,amt,crit,from,push,stun=0,mult=1){if(!live(f))return;const hea
  if(f.state==='spawn'){f.g.scale.setScalar(1);f.state='idle';}
  amt=Math.round(amt*(byAlly?1:strikeSpell?spellPower():attackPower()));
  if(f.beast){hurtBeast(f,amt,crit,from,push);return;}
+ if(f.wardBy){const w=f.wardBy;if(w.ward===f&&live(w)){amt=Math.max(1,Math.round(amt*WARD_SHARE));if(clock-(f.wardTold??-9)>1.2){f.wardTold=clock;number(f.g.position,'Warded',false,'xp');}}else f.wardBy=null;}
  if(f.guard){amt=Math.round(f.guard(f,amt,heavy,from));if(!(amt>0)){if(f.boss&&f.hit<=0){f.hit=.12;number(f.g.position,'Shielded',false,'xp');}return;}
-  if(f.boss){stun=0;push=0;}else if(f.state==='cracked'||f.state==='curl'||(f.kind==='blossom'&&f.state==='stun'))stun=0;}
+  if(f.boss){stun=0;push=0;}else if(f.state==='cracked'||f.state==='curl'||(f.kind==='blossom'&&f.state==='stun')||f.kind==='warden')stun=0;}
  f.hp-=amt;f.hit=.18;if(byAlly)f.ra=(f.ra||0)+amt;else f.rh=(f.rh||0)+amt;
  const weighty=crit||heavy||f.hp<=0;
  f.v.subVectors(f.g.position,from).setY(0).normalize().multiplyScalar(push?Math.sign(push)*Math.min(13,Math.abs(push)*Math.max(.7,Math.min(1.4,amt/110)))*(f.elder?.2:f.kind==='shell'?.55:1):0);
@@ -1077,7 +1095,7 @@ function updateCamps(dt){const h=hero.root.position;
   if(c.timer<=0)c.timer=c.elder?150:75;
   c.timer-=dt;if(c.timer<=0){ // never pop in on top of the keeper
    if(hyp(h.x-c.x,h.z-c.z)<24)c.timer=4;else for(let i=0;i<c.members.length;i++)if(!c.members[i].on)wake(c.members[i]);}}}
-function updateFoes(dt){const h=hero.root.position,haven=inSafe(h.x,h.z);let attackers=0;for(let i=0;i<foes.length;i++){const f=foes[i];if(live(f)&&(f.state==='windup'||f.state==='lunge'))attackers++;}
+function updateFoes(dt){const h=hero.root.position,haven=inSafe(h.x,h.z);let attackers=0;for(let i=0;i<foes.length;i++){const f=foes[i];if(live(f)&&f.kind!=='warden'&&(f.state==='windup'||f.state==='lunge'))attackers++;}
  for(let i=0;i<foes.length;i++){const f=foes[i];if(!f.on)continue;
   const p=f.g.position,away=hyp(h.x-p.x,h.z-p.z);
   f.g.visible=away<55;
@@ -1375,7 +1393,7 @@ function drawMap(dt){mapT-=dt;if(mapT>0)return;mapT=.08;
  mctx.fillStyle='#fff';mctx.lineWidth=3;mctx.beginPath();mctx.moveTo(0,-13);mctx.lineTo(9,10);mctx.lineTo(0,5);mctx.lineTo(-9,10);mctx.closePath();mctx.stroke();mctx.fill();mctx.restore();}
 
 // static scenery keeps a fixed transform instead of rebuilding it every frame
-{const actors=new Set([...smoke.flatMap(c=>c.puffs),hero.root,...foes.map(f=>f.g),...SPECIALISTS.map(s=>s.p.root),...VILLAGERS.map(v=>v.p.root)]),moving=new Set([...spinners,...foam,...tall.map(b=>b.group)]);
+{const actors=new Set([...smoke.flatMap(c=>c.puffs),hero.root,...foes.map(f=>f.g),...foes.flatMap(f=>f.wardFx?[f.wardFx,...f.wardFx.children]:[]),...SPECIALISTS.map(s=>s.p.root),...VILLAGERS.map(v=>v.p.root)]),moving=new Set([...spinners,...foam,...tall.map(b=>b.group)]);
  const fix=o=>{if(!moving.has(o)){o.updateMatrix();o.matrixAutoUpdate=false;}o.children.forEach(fix);};
  for(const o of scene.children)if(!actors.has(o)&&(o.isMesh||o.isGroup))fix(o);}
 // ================= PASS THREE: SHARED STATE =================
@@ -1497,7 +1515,7 @@ const bolts=[],mouse={x:0,y:0,seen:false};cd.bolt=0;CD.bolt=.5;
   bolts.push({g,on:false,x:0,z:0,dx:0,dz:1,left:0,ox:0,oy:0,oz:0,age:0});}}
 function cursorPoint(cx,cy){const r=renderer.domElement.getBoundingClientRect();ray.setFromCamera(ndc.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1),camera);return ray.ray.intersectPlane(ground,aimV)?aimV:null;}
 function assist(dir){const h=hero.root.position;let pick=null,score=.3;
- const look=t=>{if(!live(t))return;const x=t.g.position.x-h.x,z=t.g.position.z-h.z,d=hyp(x,z);if(d>16||d<.1)return;const off=Math.acos(Math.max(-1,Math.min(1,(x*dir.x+z*dir.z)/d)));if(off<score){score=off;pick=t;}};
+ const look=t=>{if(!live(t))return;const x=t.g.position.x-h.x,z=t.g.position.z-h.z,d=hyp(x,z);if(d>16||d<.1)return;const off=Math.acos(Math.max(-1,Math.min(1,(x*dir.x+z*dir.z)/d)))*(t.kind==='warden'?.6:1);if(off<score){score=off;pick=t;}};
  foes.forEach(look);wildlife.forEach(look);if(pick)dir.set(pick.g.position.x-h.x,0,pick.g.position.z-h.z).normalize();}
 function shootBolt(point){if(over||frozen()||cd.bolt>0)return false;const b=bolts.find(o=>!o.on);if(!b)return false;cancelFishing();
  const h=hero.root.position;if(point)tmpA.set(point.x-h.x,0,point.z-h.z);else tmpA.set(0,0,0);
@@ -1514,7 +1532,7 @@ function updateBolts(dt){for(let i=0;i<bolts.length;i++){const b=bolts[i];if(!b.
    if(b.haven&&!inSafe(b.x,b.z))b.haven=false;
    if((!b.haven&&inSafe(b.x,b.z))||b.left<=0||Math.abs(b.x)>BOUND||Math.abs(b.z)>BOUND){endBolt(b,true);break;}
    let t=null;for(let k=0;k<foes.length&&!t&&!b.fromHaven;k++)if(boltHits(foes[k],b))t=foes[k];for(let k=0;k<wildlife.length&&!t;k++)if(boltHits(wildlife[k],b))t=wildlife[k];
-   if(t){tmpB.set(b.x-b.dx,0,b.z-b.dz);const c=Math.random()<critChance(0);strikeSpell=true;damage(t,(110+Math.random()*20|0)*(c?1.6:1),c,tmpB,5,0,b.power);strikeSpell=false;endBolt(b,true);break;}
+   if(t){tmpB.set(b.x-b.dx,0,b.z-b.dz);const c=Math.random()<critChance(0);strikeSpell=byBolt=true;damage(t,(110+Math.random()*20|0)*(c?1.6:1),c,tmpB,5,0,b.power);strikeSpell=byBolt=false;endBolt(b,true);break;}
    if(b.range-b.left>.6&&blockedAt(b.x,b.z,.12))endBolt(b,true);}
   if(b.on){const k=Math.max(0,1-b.age*7);b.g.position.set(b.x+b.ox*k,1.1+b.oy*k,b.z+b.oz*k);b.g.children[1].scale.setScalar(1+Math.sin(clock*30)*.15);}}}
 
@@ -1979,6 +1997,7 @@ const glowOf=(r,g,b)=>{glowTmp[0]=r;glowTmp[1]=g;glowTmp[2]=b;return glowTmp;};
 function restoreFoe(f){f.cool=1+Math.random();f.jam=0;f.lx=f.lz=0;
  if(f.kind==='shell'){f.shell=f.shellMax;f.shellG.visible=true;f.shellG.rotation.x=0;for(const c of f.cracks)c.visible=false;f.core.visible=false;}
  if(f.kind==='blossom'){for(const q of f.petals)q.rotation.x=.25;f.aura.material.opacity=0;}
+ if(f.kind==='warden'){dropWard(f);f.stalk.rotation.set(0,0,0);}
  if(f.boss)bossReset(f);}
 
 // ================= PEBBLE SHELL =================
@@ -2043,6 +2062,48 @@ function blossomAI(f,dt){const s=foeFrame(f,dt,12);if(!s){tintFoe(f,NO_GLOW);for
  settleOwn(f,px,pz);tintFoe(f,glow);}
 function blossomGuard(f,amt,heavy){if(f.state==='windup'&&(strikeSpell||heavy)){f.state='stun';f.t=1.2;number(f.g.position,'Disrupted!',false,'xp');}return amt;}
 
+// ================= BUD WARDEN =================
+const WARD_SHARE=.25,WARD_REACH=14;
+function dropWard(f,pause){const t=f.ward;if(t&&t.wardBy===f)t.wardBy=null;f.ward=null;f.next=null;if(pause!==undefined)f.cool=Math.max(f.cool,pause);}
+const wardable=(f,t)=>t!==f&&live(t)&&t.kind!=='warden'&&!t.boss&&!t.wardBy&&t.state!=='spawn'&&t.state!=='return'&&distFrom(t,f.g.position.x,f.g.position.z)<WARD_REACH-3;
+// the friend closest to the keeper: the one the keeper is most likely to be hitting
+function wardPick(f){const h=hero.root.position;let best=null,d=1e9;for(const t of f.camp.members){if(!wardable(f,t))continue;const e=flatDistance(t.g.position,h);if(e<d){d=e;best=t;}}return best;}
+function wardenAI(f,dt){const s=foeFrame(f,dt,11);if(!s){dropWard(f);tintFoe(f,NO_GLOW);f.stalk.rotation.set(0,0,0);return;}
+ const {p,px,pz,dx,dz,d,slow,q}=s,aim=Math.atan2(dx,dz);let glow=NO_GLOW,lean=0;
+ const held=f.ward;if(held&&(!live(held)||held.wardBy!==f||held.state==='return'||distFrom(held,p.x,p.z)>WARD_REACH))dropWard(f,1.2);
+ switch(f.state){
+  case 'chase':{turnTo(f,aim,dt,6);const t=f.ward;
+    // back off when crowded; otherwise keep the friend between itself and the keeper
+    if(d<4.5)walkFoe(f,p.x-dx,p.z-dz,2.3*slow,dt);
+    else if(t){const tx=t.g.position.x-q.x,tz=t.g.position.z-q.z,td=hyp(tx,tz)||1,gx=t.g.position.x+tx/td*3,gz=t.g.position.z+tz/td*3;if(hyp(gx-p.x,gz-p.z)>.6)walkFoe(f,gx,gz,2*slow,dt);}
+    else if(d>10)walkFoe(f,q.x,q.z,2.1*slow,dt);
+    if(!t&&(f.cool-=dt*slow)<=0){const next=wardPick(f);
+     if(next||d<12){f.next=next;f.state='windup';f.t=WIND.warden;}else f.cool=.5;}}break;
+  case 'windup':{const k=1-Math.max(0,f.t)/WIND.warden,n=f.next;turnTo(f,n?Math.atan2(n.g.position.x-p.x,n.g.position.z-p.z):aim,dt,8);glow=glowOf(k*.5,k*.3,k*.9);lean=-k*.5;
+    if(f.t<=0){if(n){if(wardable(f,n)){f.ward=n;n.wardBy=f;if(d<18)sfx('ward');}}
+      // with no friend left to shield, it spits a weak bolt
+      else{const a=f.g.rotation.y;fireEnemyBolt(p.x+Math.sin(a)*.6,p.z+Math.cos(a)*.6,a,Math.round(8*f.dmgK));sfx('ebolt');}
+      f.next=null;f.state='recover';f.t=RECOVER.warden;}}break;
+  case 'stun':glow=glowOf(.25,.25,.5);lean=.9;if(f.t<=0){f.state='chase';f.cool=.8;}break;
+  default:if(f.t<=0){f.state='chase';f.cool=f.ward?0:2.4;}}
+ f.stalk.rotation.x+=(lean-f.stalk.rotation.x)*Math.min(1,dt*8);f.stalk.rotation.z=Math.sin(clock*2.1+f.phase)*.1;
+ settleOwn(f,px,pz);tintFoe(f,glow);}
+function wardenGuard(f,amt){const hush=byBolt?1.5:strikeSpell?5:byAlly?(ally.stance==='aggressive'?3:1.5):1.5;
+ if(f.ward){number(f.g.position,'Ward broken!',false,'xp');sfx('shellhit');}
+ if(!byAlly)did('ward');
+ dropWard(f);f.b.position.y=0;f.t=f.state==='stun'?Math.max(f.t,hush):hush;f.state='stun';return amt;}
+// the bubble on the friend and the string of lights back to the warden
+const wardM=new THREE.Matrix4();
+function drawWards(){for(let i=0;i<foes.length;i++){const f=foes[i];if(f.kind!=='warden')continue;
+ if(!live(f)&&(f.ward||f.next))dropWard(f);
+ const t=f.ward,show=!!t&&live(t)&&t.wardBy===f&&f.g.visible&&!over;
+ f.wardFx.visible=f.beads.visible=show;if(!show)continue;
+ const p=t.g.position,w=f.g.position,r=Math.max(1,t.rad*1.75)*(1+Math.sin(clock*5)*.04),top=.5+r*.9;
+ f.wardFx.position.set(p.x,0,p.z);f.dome.scale.setScalar(r);f.halo.scale.set(r*1.08,1,r*1.08);
+ for(let n=0;n<9;n++){const k=(n/9+clock*.55)%1,arc=Math.sin(k*Math.PI),s=.65+arc*.55;
+  wardM.makeScale(s,s,s).setPosition(w.x+(p.x-w.x)*k,2.3+(top-2.3)*k+arc*.7,w.z+(p.z-w.z)*k);f.beads.setMatrixAt(n,wardM);}
+ f.beads.instanceMatrix.needsUpdate=true;}}
+
 // ================= ELDER BRUTE =================
 const boss=foes.find(f=>f.elder);
 boss.boss=true;boss.max=boss.hp=6000;boss.rad=1.2;boss.ai=bossAI;boss.guard=bossGuard;
@@ -2071,9 +2132,10 @@ function updateHazards(dt){const h=hero.root.position;
 // reinforcements sleep until the Elder calls
 const bossCamp={name:'Elder reinforcements',x:ARENA.x,z:ARENA.z,tier:3,members:[],temp:true};
 function addFoe(f,camp,x,z){f.camp=camp;f.phase=foes.length;f.home.set(x,0,z);pushOut(f.home,f.rad);foes.push(f);foeBars.push(makeBar(f.kind==='shell'||f.kind==='blossom'?'theirs':'theirs'));return f;}
-function buildFoe(kind){const f=kind==='shell'?makeShellFoe():kind==='blossom'?makeBlossomFoe():makeSprout(false);armFoe(f,3);f.temp=true;return seatFoe(f);}
+function buildFoe(kind){const f=kind==='shell'?makeShellFoe():kind==='blossom'?makeBlossomFoe():kind==='warden'?makeWardenFoe():makeSprout(false);armFoe(f,3);f.temp=true;return seatFoe(f);}
 function armFoe(f,tier){f.dmgK=DMT[tier];if(f.kind==='shell'){f.max=Math.round(320*HPT[tier]);f.shellMax=Math.round(200*HPT[tier]);f.ai=shellAI;f.guard=shellGuard;}
- else if(f.kind==='blossom'){f.max=Math.round(250*HPT[tier]);f.ai=blossomAI;f.guard=blossomGuard;}else f.max=Math.round(400*HPT[tier]);
+ else if(f.kind==='blossom'){f.max=Math.round(250*HPT[tier]);f.ai=blossomAI;f.guard=blossomGuard;}
+ else if(f.kind==='warden'){f.max=Math.round(330*HPT[tier]);f.ai=wardenAI;f.guard=wardenGuard;}else f.max=Math.round(400*HPT[tier]);
  restoreFoe(f);}
 for(const f of foes)if(!f.boss){armFoe(f,f.camp.tier);f.hp=f.max;}
 boss.dmgK=1;restoreFoe(boss);
@@ -2154,7 +2216,7 @@ function bossDown(){clearEncounter();boss.engaged=false;const p=boss.g.position.
  mesh(new THREE.OctahedronGeometry(.12),heart,0,1.02,0,w).scale.y=1.4;glow.position.set(0,1.02,0);w.visible=false;hero.weaponSocket.add(w);weaponRig.thornheart={group:w,glow,tint:0xff6a8a,size:.9};}
 
 // ================= KILLS, CLEARS AND REWARDS =================
-const KILL_XP={sprout:14,shell:30,blossom:26,deer:18,hare:10};
+const KILL_XP={sprout:14,shell:30,blossom:26,warden:28,deer:18,hare:10};
 function onKill(f){
  if(f.beast){grantXp(minor(KILL_XP[f.kind]));progress('hunt',f.kind,1,f.g.position);return;}
  if(f.boss){bossDown();return;}
@@ -2408,7 +2470,7 @@ function npcHint(name){const stage=chapterCount();if(hero_.kills>0&&stage>=CHAPT
 // ================= PASS FIVE: TRACKER, BOSS BAR AND FRAME UPDATE =================
 const lvText=$('lvText'),xpFill=$('xpFill'),trackEl=$('tracker'),trackName=$('trackName'),trackGoal=$('trackGoal'),bossUI=$('bossUI'),bossFill=$('bossFill'),bossPhaseEl=$('bossPhase');
 function drawObjective(dot){dot(ally.g.position.x,ally.g.position.z,4,'#63e0f0',true);const t=objectiveSpot();if(t){dot(t.x,t.z,8,'#fff2a0',true);dot(t.x,t.z,3,'#2b2448',true);}
- for(const f of foes)if(f.on&&!f.dead&&f.kind&&f.g.visible&&hyp(f.g.position.x-hero.root.position.x,f.g.position.z-hero.root.position.z)<24)dot(f.g.position.x,f.g.position.z,3.5,f.kind==='shell'?'#c8ccd8':'#ff7ac0');}
+ for(const f of foes)if(f.on&&!f.dead&&f.kind&&f.g.visible&&hyp(f.g.position.x-hero.root.position.x,f.g.position.z-hero.root.position.z)<24)dot(f.g.position.x,f.g.position.z,3.5,f.kind==='shell'?'#c8ccd8':f.kind==='warden'?'#b98cff':'#ff7ac0');}
 function updateFive(dt){
  if(!frozen()){updateEnemyBolts(dt);updateHazards(dt);}
  const lv='Lv '+hero_.level;if(lvText.textContent!==lv)lvText.textContent=lv;
@@ -2429,6 +2491,7 @@ const nodeNear=r=>{const h=hero.root.position;for(let i=0;i<RESOURCES.length;i++
 // earlier entries win: fighting first, then the basics, then everything else as it comes up
 const TIPS=[
  {id:'potion',when:()=>resources.healthPotion>0&&hp<maxHp()*.55,keys:'Press R to drink a Health Potion.',touch:'Tap the bottle to drink a Health Potion.'},
+ {id:'ward',when:()=>foes.some(f=>f.kind==='warden'&&f.ward&&live(f)&&flatDistance(f.g.position,hero.root.position)<18),keys:'A Bud Warden is shielding its friend. Strike the Warden. Spells hush it longest.',touch:'A Bud Warden is shielding its friend. Strike the Warden. Spells hush it longest.'},
  {id:'swipe',when:()=>foeNear(11),keys:'Space swipes. Three presses make a chain.',touch:'Tap Swipe. Three taps make a chain.'},
  {id:'dodge',when:()=>foeNear(9),keys:'Shift dodges. Use it as an enemy winds up.',touch:'Tap Dodge as an enemy winds up.'},
  {id:'spell',when:()=>!!spellSlots[0]&&foeNear(9),keys:()=>'Q casts '+SPELLS[spellSlots[0]].short+' when they crowd you.',touch:()=>'Tap '+SPELLS[spellSlots[0]].short+' when they crowd you.'},
@@ -2550,6 +2613,8 @@ const ALLY_STYLE={
  huntbow:{style:'bow',mult:1.55,range:11,cooldown:1.35,shot:0xf4e3bd}};
 const ORDERS={follow:'Follow',stay:'Stay',camp:'Make camp',wood:'Gather wood',herb:'Gather herbs',hunt:'Hunt'};
 const STANCES=['aggressive','defensive','passive'],STANCE_NAME={aggressive:'Aggressive',defensive:'Defensive',passive:'Passive'};
+const STANCE_SHORT={aggressive:'hunts the back line',defensive:'guards you',passive:'mends you and stays out of fights'};
+const STANCE_JOB={aggressive:'Goes for Bud Wardens and Thorn Blossoms first. Hits harder and takes more.',defensive:'Meets whatever is coming at you, draws foes off and breaks wind-ups. Takes less.',passive:'Never fights. Stays close and slowly mends your health.'};
 const GATHER_CAP=8,SEARCH=30,LEASH=32,HUNT_TIME=45,DOWN_TIME=14;
 
 function makeAlly(cfg){
@@ -2610,8 +2675,10 @@ const allyShots=[];
  for(let i=0;i<6;i++){const g=new THREE.Group(),wood=noLine(new THREE.MeshBasicMaterial({color:0xf4e3bd})),arrow=new THREE.Group(),skin=flat(0xffffff,.85,true),magic=mesh(orb,skin,0,0,0,g);
   mesh(rod,wood,0,0,0,arrow);mesh(tip,wood,0,0,.32,arrow);g.add(arrow);g.visible=false;scene.add(g);allyShots.push({g,arrow,magic,skin,on:false,x:0,z:0,dx:0,dz:1,left:0,beast:false,amt:0});}}
 let allyFrom=new THREE.Vector3();
-function allyStrike(t,amt){const crit=Math.random()<.1;byAlly=ally.stats;damage(t,(crit?amt*1.5:amt)*(ally.stance==='aggressive'?1.1:1),crit,allyFrom,ally.stats.breaker?6:3);byAlly=null;
- }
+// breaking a wind-up is the guard's own trick, on a short rest of its own
+const checkable=t=>ally.stance==='defensive'&&!(ally.checkT>0)&&t.state==='windup'&&!t.boss&&!t.beast&&t.kind!=='warden';
+function allyStrike(t,amt){const crit=Math.random()<.1,check=checkable(t);byAlly=ally.stats;damage(t,(crit?amt*1.5:amt)*(ally.stance==='aggressive'?1.1:1),crit,allyFrom,ally.stats.breaker?6:3,check?.9:0);byAlly=null;
+ if(check){ally.checkT=4;if(live(t))number(t.g.position,'Stopped!',false,'xp');}}
 function allyShoot(t){const b=allyShots.find(o=>!o.on);if(!b)return;const p=ally.g.position,dx=t.g.position.x-p.x,dz=t.g.position.z-p.z,d=hyp(dx,dz)||1,magic=ally.stats.attackStyle==='spell';
  b.on=true;b.x=p.x;b.z=p.z;b.dx=dx/d;b.dz=dz/d;b.left=ally.stats.range+4;b.beast=!!t.beast;b.amt=ally.stats.atk;b.g.visible=true;b.g.position.set(p.x,1.15,p.z);b.g.rotation.y=Math.atan2(dx,dz);
  b.magic.visible=magic;b.arrow.visible=!magic;b.skin.color.setHex(ally.stats.shot);sfx(magic?'bolt':'whoosh');}
@@ -2627,7 +2694,7 @@ const allyUp=()=>!ally.down&&!inSafe(ally.g.position.x,ally.g.position.z);
 function quarry(f){const h=hero.root.position;if(!f.mark)return h;
  const a=ally.g.position;if(!allyUp()||flatDistance(f.g.position,a)>16){f.mark=false;return h;}return a;}
 // who a roused monster goes for: nearness, recent harm and the follower's stance, with hysteresis
-const STANCE_DRAW={aggressive:.12,defensive:-.05,passive:-.4};
+const STANCE_DRAW={aggressive:.05,defensive:.25,passive:-.4};
 function aggro(f,dt){const fade=Math.pow(.75,dt);f.rh=(f.rh||0)*fade;f.ra=(f.ra||0)*fade;
  if((f.think=(f.think||0)-dt)>0)return;f.think=.35;
  if(!allyUp()){f.mark=false;return;}
@@ -2639,7 +2706,7 @@ function aggro(f,dt){const fade=Math.pow(.75,dt);f.rh=(f.rh||0)*fade;f.ra=(f.ra|
 // an idle monster notices a follower who wanders close while the keeper is farther off
 function noticeAlly(f){if(f.mark||over||!allyUp())return;const d=flatDistance(f.g.position,ally.g.position);if(d<5.5&&d<flatDistance(f.g.position,hero.root.position)&&distFrom(f,f.camp.x,f.camp.z)<15)f.mark=true;}
 function hurtAlly(d,fx,fz){if(over||frozen()||!allyUp()||ally.hurtT>0)return false;
- d=Math.max(1,Math.round(d*(1-Math.min(.6,ally.stats.def+(ally.stance==='defensive'?.08:0)))*(ally.stance==='aggressive'?1.1:1)));ally.hp-=d;ally.hurtT=.8;ally.hit=.25;flashOn(ally);shove(allyPush,ally.g.position,fx,fz,Math.min(6,2.5+d*.15));sfx(ally.gear.armour&&ally.gear.armour!=='traveler'?'armourhit':'thwack');number(ally.g.position,'-'+d,false);
+ d=Math.max(1,Math.round(d*(1-Math.min(.6,ally.stats.def+(ally.stance==='defensive'?.2:0)))*(ally.stance==='aggressive'?1.1:1)));ally.hp-=d;ally.hurtT=.8;ally.hit=.25;flashOn(ally);shove(allyPush,ally.g.position,fx,fz,Math.min(6,2.5+d*.15));sfx(ally.gear.armour&&ally.gear.armour!=='traveler'?'armourhit':'thwack');number(ally.g.position,'-'+d,false);
  if(ally.hp<=0){ally.hp=0;ally.down=DOWN_TIME;ally.revive=0;ally.fighting=false;ally.target=null;ally.work=0;for(const f of foes)f.mark=false;chime('down');notice(ally.name+' is down. Stand close to help them up.');saveGame();}
  return true;}
 const allyNear=(x,z,r,d)=>hyp(ally.g.position.x-x,ally.g.position.z-z)<r&&hurtAlly(d,x,z);
@@ -2651,19 +2718,31 @@ function safeBeside(){const h=hero.root.position,a=hero.root.rotation.y;
 function catchUp(){const p=ally.g.position,[x,z]=safeBeside();if(p.distanceTo(hero.root.position)<50)dust(p,5,.8);p.set(x,0,z);dust(p,6,.9);ally.stuck=0;ally.near=1e9;ally.jam=0;ally.warps++;}
 // walks toward a point and reports whether it has arrived; progress is watched per goal
 function allyWalk(x,z,reach,speed,dt,key){const p=ally.g.position,d=hyp(x-p.x,z-p.z);
- if(key!==ally.goalKey){ally.goalKey=key;ally.near=d;ally.stuck=0;}
- if(d<=reach){ally.stuck=0;ally.near=d;return true;}
- if(d<ally.near-.3){ally.near=d;ally.stuck=0;}else ally.stuck+=dt;
- ally.px=p.x;ally.pz=p.z;turnTo(ally,walkFoe(ally,x,z,speed,dt),dt,12);pushOut(p,.4);dryStep(p,ally.px,ally.pz);ally.moving=true;return false;}
+ if(key!==ally.goalKey){ally.goalKey=key;ally.near=d;ally.stuck=0;ally.path=null;}
+ if(d<=reach){ally.stuck=0;ally.near=d;ally.path=null;return true;}
+ let gx=x,gz=z,path=ally.path;
+ if(path){const end=path[path.length-1];if(hyp(end[0]-x,end[1]-z)>1.5)path=ally.path=null;
+  else{while(path.length>1&&hyp(path[0][0]-p.x,path[0][1]-p.z)<.4)path.shift();[gx,gz]=path[0];}}
+ if(!path){if(d<ally.near-.3){ally.near=d;ally.stuck=0;}else ally.stuck+=dt;
+  // held up with something solid in between: work out the way round it, once
+  if(ally.stuck>.7&&!clearLine(p.x,p.z,x,z)){const found=route(p.x,p.z,x,z,14);if(found.length>1){ally.path=found;ally.stuck=0;[gx,gz]=found[0];}}}
+ ally.px=p.x;ally.pz=p.z;let heading;
+ // on a route, steer straight for the next corner, as narrow as the villagers the routes were made for
+ if(ally.path){const way=hyp(gx-p.x,gz-p.z)||1,go=Math.min(speed*dt,way);heading=Math.atan2(gx-p.x,gz-p.z);p.x+=(gx-p.x)/way*go;p.z+=(gz-p.z)/way*go;ally.jam=0;}
+ else heading=walkFoe(ally,gx,gz,speed,dt);
+ turnTo(ally,heading,dt,12);pushOut(p,ally.path?.34:.4);dryStep(p,ally.px,ally.pz);ally.moving=true;
+ // on a detour the distance to the goal can grow, so only a real halt counts against it
+ if(ally.path){ally.stuck=hyp(p.x-ally.px,p.z-ally.pz)<speed*dt*.4?ally.stuck+dt:Math.max(0,ally.stuck-dt);if(ally.stuck>2.5){ally.path=null;ally.near=d;}}
+ return false;}
 const faceAlly=(x,z,dt)=>turnTo(ally,Math.atan2(x-ally.g.position.x,z-ally.g.position.z),dt,10);
 
 // ---- orders
-function clearTask(){ally.node=ally.prey=ally.camp=ally.spot=null;ally.work=ally.got=ally.stuck=0;ally.near=1e9;ally.goalKey=null;ally.timer=0;ally.skip.clear();}
+function clearTask(){ally.node=ally.prey=ally.camp=ally.spot=ally.path=null;ally.work=ally.got=ally.stuck=0;ally.near=1e9;ally.goalKey=null;ally.timer=0;ally.skip.clear();}
 function setOrder(order,extra){if(over||!ORDERS[order])return false;did('rook');
  clearTask();ally.order=order;ally.post.copy(ally.g.position);if(order==='hunt'){ally.timer=HUNT_TIME;ally.prey=extra||null;}
  else if(order==='wood'||order==='herb')ally.node=extra||null;else if(order==='camp')ally.spot=extra||null;
  chime('order');notice(ally.name+': '+ORDERS[order]);allyHudKey='';saveGame();return true;}
-function setStance(s){const next=STANCES.includes(s)?s:STANCES[(STANCES.indexOf(ally.stance)+1)%3];ally.stance=next;ally.target=null;chime('order');notice(ally.name+' is now '+STANCE_NAME[next]+'.');allyHudKey='';saveGame();return next;}
+function setStance(s){const next=STANCES.includes(s)?s:STANCES[(STANCES.indexOf(ally.stance)+1)%3];ally.stance=next;ally.target=null;chime('order');notice(ally.name+' is now '+STANCE_NAME[next]+': '+STANCE_SHORT[next]+'.');allyHudKey='';saveGame();return next;}
 function backToFollow(say){const was=ally.order;clearTask();ally.order='follow';if(say)notice(ally.name+': '+say);allyHudKey='';if(was==='wood'||was==='herb'||was==='hunt')saveGame();}
 function nearestNode(type){const h=hero.root.position,p=ally.g.position;let best=null,d=1e9;
  for(let i=0;i<RESOURCES.length;i++){const n=RESOURCES[i];if(n.type!==type||n.away>0||ally.skip.has(n)||hyp(n.x-h.x,n.z-h.z)>SEARCH)continue;const e=hyp(n.x-p.x,n.z-p.z);if(e<d){d=e;best=n;}}
@@ -2733,15 +2812,24 @@ function findThreat(){if(ally.stance==='passive')return null;const a=ally.g.posi
  for(let i=0;i<foes.length;i++){const f=foes[i];if(!hostile(f))continue;const q=f.g.position,da=flatDistance(q,a),dh=flatDistance(q,h),angry=f.boss||f.state!=='idle';
   if(post?flatDistance(q,post)>(bold?10:7):dh>18)continue;
   const near=ally.order==='follow'?Math.min(da,dh):da;
-  if(!(bold?near<10:(angry&&near<7)||da<3.2))continue;
-  const s=da-(f===ally.target?2:0);if(s<score){score=s;best=f;}}
+  if(!(bold?near<(f.kind==='warden'?14:10):(angry&&near<7)||da<3.2))continue;
+  // Aggressive pushes through to the back line; Defensive takes whatever is coming at the keeper
+  const coming=(f.state==='windup'||f.state==='lunge')&&f.kind!=='warden'&&Math.min(dh,da)<6;
+  const s=(bold?da-(f.kind==='warden'?9:f.kind==='blossom'?4:0):dh+da*.3-(coming?5:0))-(f===ally.target?1.5:0);
+  if(s<score){score=s;best=f;}}
  return best;}
 // room the follower may actually stand in
 const allyFits=(x,z)=>walkable(x,z)&&!blockedAt(x,z,.42)&&!inSafe(x,z)&&flatDistance({x,z},anchored()?ally.post:hero.root.position)<(anchored()?6:LEASH-6);
 function clearShot(a,b){const dx=b.x-a.x,dz=b.z-a.z,n=Math.ceil(hyp(dx,dz)/.4);for(let i=2;i<n-1;i++)if(blockedAt(a.x+dx*i/n,a.z+dz*i/n,.08))return false;return true;}
 const spotV=new THREE.Vector3();
-function fight(dt,t){const q=t.g.position,p=ally.g.position,h=hero.root.position,d=flatDistance(q,p),ranged=ally.stats.attackStyle!=='melee',reach=ally.stats.range+t.rad-FR;
+// a foe close enough for Rook to step in and break its wind-up
+function toCheck(){const p=ally.g.position;for(let i=0;i<foes.length;i++){const f=foes[i];if(hostile(f)&&checkable(f)&&flatDistance(f.g.position,p)<=ally.stats.range+f.rad-FR+1.4)return f;}return null;}
+function fight(dt,t){
+ // a guard does not hold a swing back when there is a wind-up to break
+ const now=toCheck();if(now){t=now;ally.cool=0;}
+ const q=t.g.position,p=ally.g.position,h=hero.root.position,d=flatDistance(q,p),ranged=ally.stats.attackStyle!=='melee',reach=ally.stats.range+t.rad-FR;
  ally.task='Fighting';
+ if(now){if(d>reach)allyWalk(q.x,q.z,reach,ally.cfg.base.speed+2,dt,t);else{faceAlly(q.x,q.z,1);attack(t);}return;}
  if(ranged){const ideal=reach*.75,away=Math.atan2(p.x-q.x,p.z-q.z),seen=clearShot(p,q);
   if(d<ideal*.85||!seen){
    // back off when crowded, circle when something is in the line of the shot
@@ -2760,11 +2848,14 @@ function fight(dt,t){const q=t.g.position,p=ally.g.position,h=hero.root.position
 
 function updateAlly(dt){const A=ally,p=A.g.position,h=hero.root.position;if(A.stop>0){A.stop-=dt;return;}A.moving=false;A.sit=false;
  if(A.stats.level!==hero_.level){const share=A.hp/A.stats.hp;allyStats();A.hp=share*A.stats.hp;}
- A.cool=Math.max(0,A.cool-dt);A.hurtT=Math.max(0,A.hurtT-dt);A.hit=Math.max(0,A.hit-dt);A.swing=Math.max(0,A.swing-dt);
+ A.cool=Math.max(0,A.cool-dt);A.checkT=Math.max(0,(A.checkT||0)-dt);A.hurtT=Math.max(0,A.hurtT-dt);A.hit=Math.max(0,A.hit-dt);A.swing=Math.max(0,A.swing-dt);
  if(over)return;
  if(A.down>0){A.down-=dt;const by=flatDistance(p,h)<2.2;A.revive=by?A.revive+dt:0;
   if(A.down<=0||A.revive>=2.5){A.down=0;A.hp=A.stats.hp*(by?.6:.4);A.hurtT=2.5;if(flatDistance(p,h)>LEASH&&!anchored())catchUp();chime('order');notice(A.name+' is back up.');saveGame();}
   A.task='Down';return;}
+ // Passive keeps out of the fight and mends the keeper a little while close by
+ if(A.stance==='passive'&&hp<maxHp()&&flatDistance(p,h)<5&&!inSafe(h.x,h.z)){A.mendT=(A.mendT||0)+dt;
+  if(A.mendT>=2){A.mendT=0;const n=Math.min(maxHp()-hp,Math.max(1,maxHp()*.03));hp+=n;number(h,'+'+Math.max(1,Math.round(n)),false,'heal');shock(h,.8,0x9cffb0);}}else A.mendT=0;
  const hurting=A.hurtT>0;
  if(!hurting&&!A.fighting)A.hp=Math.min(A.stats.hp,A.hp+A.stats.hp*(inSafe(p.x,p.z)?.08:A.sit||campNear(6)?.05:.015)*dt);
  if(!anchored()&&flatDistance(p,h)>LEASH+4){catchUp();A.target=null;A.node=null;A.prey=null;}
@@ -2860,6 +2951,9 @@ function renderAlly(){const A=ally,s=A.stats,focus=document.activeElement&&docum
  $('allyTitle').textContent=A.name+' · '+A.cfg.role;
  $('allyStats').textContent='HP '+Math.ceil(A.hp)+'/'+s.hp+' · Attack '+s.atk+' · Blocks '+Math.round(s.def*100)+'% · '+({melee:'Melee',bow:'Bow',spell:'Spell'}[s.attackStyle])+', reach '+s.range+' · every '+s.cooldown+'s';
  const line=(name,text)=>{const el=document.createElement('div');el.className='item';el.innerHTML='<span><b></b><small></small></span>';el.querySelector('b').textContent=name;el.querySelector('small').textContent=text;allyList.appendChild(el);return el;};
+ const head=text=>{const el=document.createElement('h3');el.textContent=text;allyList.appendChild(el);};head('Stance');
+ for(const s of STANCES){const el=line(STANCE_NAME[s],STANCE_JOB[s]);if(A.stance===s){const em=document.createElement('em');em.textContent='In use';el.appendChild(em);}else button(el,'stance:'+s,'Use',()=>{setStance(s);changed();});}
+ head('Gear');
  for(const slot of ['weapon','armour']){const [kind,table]=SLOT_TABLE[slot],id=A.gear[slot];
   const el=line(id?table[id].name:slot==='weapon'?A.cfg.kit.name:'Own road clothes',(slot==='weapon'?'Weapon':'Armour')+(id?', lent by you':', their own'));
   if(id)button(el,'take:'+slot,'Take back',()=>allyTake(slot));
@@ -2870,7 +2964,7 @@ $('allyClose').addEventListener('click',closeMenu);
 allyUI.addEventListener('pointerdown',e=>{if(e.target===allyUI){e.preventDefault();closeMenu();}});
 $('allyOrders').addEventListener('click',e=>{if(wheelOpen)closeWheel();else openWheel(false);e.currentTarget.blur();});
 $('allyGear').addEventListener('click',e=>{toggleAlly();if(e.detail&&!menu)e.currentTarget.blur();});
-function resetAlly(){clearTask();closeWheel();ally.order='follow';ally.task='Following';ally.down=ally.hurtT=ally.hit=ally.cool=ally.swing=ally.calm=0;ally.fighting=false;ally.target=null;
+function resetAlly(){clearTask();closeWheel();ally.order='follow';ally.task='Following';ally.down=ally.hurtT=ally.hit=ally.cool=ally.swing=ally.calm=ally.checkT=ally.mendT=0;ally.fighting=false;ally.target=null;
  for(const b of allyShots){b.on=false;b.g.visible=false;}for(const f of foes)f.mark=false;
  dressAlly();ally.hp=ally.stats.hp;const [x,z]=safeBeside();ally.g.position.set(x,0,z);ally.post.copy(ally.g.position);familiar.root.position.set(x,1.8,z);familiar.zone=zone;allyHudKey='';}
 function updateCompanions(dt){if(!frozen()){updateAlly(dt);updateAllyShots(dt);poseAlly(dt);}if(wheelOpen&&(over||menu||talking))closeWheel();updateFamiliar(dt);updateAllyHud();}
@@ -2878,7 +2972,7 @@ dressAlly();ally.hp=ally.stats.hp;
 
 // ================= DEBUG HELPERS =================
 const spawned=[];
-function spawnEnemy(kind,x,z){if(!['sprout','shell','blossom'].includes(kind))return null;const h=hero.root.position;x=Number.isFinite(x)?x:h.x+Math.sin(hero.root.rotation.y)*6;z=Number.isFinite(z)?z:h.z+Math.cos(hero.root.rotation.y)*6;
+function spawnEnemy(kind,x,z){if(!['sprout','shell','blossom','warden'].includes(kind))return null;const h=hero.root.position;x=Number.isFinite(x)?x:h.x+Math.sin(hero.root.rotation.y)*6;z=Number.isFinite(z)?z:h.z+Math.cos(hero.root.rotation.y)*6;
  let f=spawned.find(o=>!o.on&&(o.kind||'sprout')===kind);const camp={name:'Test spawn',x,z,tier:1,members:[]};
  if(!f){if(spawned.length>=12)return null;f=buildFoe(kind);armFoe(f,1);addFoe(f,camp,x,z);spawned.push(f);}else{f.camp=camp;f.home.set(x,0,z);}
  wake(f);return f;}
@@ -3204,7 +3298,7 @@ saveUI.addEventListener('pointerdown',e=>{if(e.target===saveUI){e.preventDefault
 addEventListener('pagehide',()=>autosave('pagehide'));addEventListener('beforeunload',()=>{autosave('unload');});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)autosave('hidden');});
 // ================= COMBAT FEEL =================
-const WIND={sprout:.55,shell:.6,blossom:.6},RECOVER={sprout:1,shell:1.4,blossom:1.1},STOP={crit:.06,heavy:.075,kill:.095},
+const WIND={sprout:.55,shell:.6,blossom:.6,warden:.7},RECOVER={sprout:1,shell:1.4,blossom:1.1,warden:.5},STOP={crit:.06,heavy:.075,kill:.095},
  BUFFER=.13,DODGE_TIME=.32,FLASH_TIME=.1,FLASH_GAP=.51,AGGRO={spread:.18,margin:.25,hold:1.5};
 let heroStop=0,bufSwipe=0,bufDash=0,slipAt=-9;
 function updateBuffers(raw){if(over||frozen()||wheelOpen||!confirmEl.hidden){bufSwipe=bufDash=0;return;}
@@ -3261,9 +3355,10 @@ function telegraphs(){glintN=0;const h=hero.root.position,ha=hero.root.rotation.
   // a rear-back of the whole body: there are no joints to cross
   f.b.rotation.x=-k*.2;
   if(kind==='sprout'){if(f.elder)glint(f,1.3,1,k);else glint(f,.6,.5,k);}
-  else if(kind==='shell')glint(f,.5,.98,k);
+  else if(kind==='shell')glint(f,.5,.98,k);else if(kind==='warden')glint(f,2.2,.1,k);
   else glint(f,.66,.5,k);}
- for(let i=glintN;i<glints.length;i++)glints[i].visible=false;}
+ for(let i=glintN;i<glints.length;i++)glints[i].visible=false;
+ drawWards();}
 
 // ---- the shoulder familiar's glance: a colour shift and one soft pulse, nothing more
 const famWarn=new THREE.Color(0xffa63d);let famBase=null;
@@ -3274,7 +3369,7 @@ function familiarTint(F){if(!famBase)famBase={halo:F.halo.material.color.clone()
 
 function calmCombat(){heroStop=bufSwipe=bufDash=0;heroPush.set(0,0,0);allyPush.set(0,0,0);shake=shakeAmp=shakeT=shakeSeen=0;
  familiar.alert=0;familiar.alertAt=null;ally.stop=ally.side=0;
- for(const f of foes){f.stop=0;f.flashLock=0;f.rh=f.ra=0;f.think=0;f.swapAt=-9;f.told=false;f.mark=false;f.v.set(0,0,0);if(f.skins)flashOff(f);if(!f.boss)f.b.rotation.x=0;}
+ for(const f of foes){f.wardBy=null;if(f.kind==='warden')dropWard(f);f.stop=0;f.flashLock=0;f.rh=f.ra=0;f.think=0;f.swapAt=-9;f.told=false;f.mark=false;f.v.set(0,0,0);if(f.skins)flashOff(f);if(!f.boss)f.b.rotation.x=0;}
  for(const who of [hero,ally]){who.flashLock=0;if(who.skins)flashOff(who);}
  for(const s of glints)s.visible=false;}
 
