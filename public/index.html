@@ -4274,7 +4274,7 @@ const outline=new OutlineEffect(renderer,{defaultThickness:.0028,defaultColor:[.
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0xc3e8e4);
 scene.fog=new THREE.Fog(0xc3e8e4,38,205);
 const camera=new THREE.PerspectiveCamera(42,1,.5,230);
-const VIEW={dist:12,min:7,max:21,pitch:.43};
+const VIEW={dist:12,min:7,max:21,pitch:.43,low:.31};
 const cam={dist:VIEW.dist,goal:VIEW.dist,yaw:0,yawGoal:0};
 const zoom=d=>{cam.goal=Math.max(VIEW.min,Math.min(VIEW.max,d));};
 function resetView(){cam.goal=VIEW.dist;cam.yaw=Math.atan2(Math.sin(cam.yaw),Math.cos(cam.yaw));cam.yawGoal=0;}
@@ -4447,6 +4447,113 @@ const dummy=new THREE.Object3D(),camPos=new THREE.Vector3(SPAWN.x,0,SPAWN.z),tin
 const floorQuad=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
 const noLine=m=>{m.userData.outlineParameters={visible:false};return m;};
 const paint=color=>{const m=noLine(new THREE.MeshToonMaterial({color,gradientMap:ramp}));if(SURF_OF.has(color))m.userData.surf=SURF_OF.get(color);return m;};
+// ================= SKY AND LAKE: painted to match the inked ground =================
+// one set of uniforms, shared, so that a change of hour reaches the sky, the lake and the fountain together
+const paintUni={uTime:{value:0},uDetail:{value:1},uStars:{value:0},
+ ...Object.fromEntries(['Horizon','Top','Cloud','Shade','Orb','Mid','Shallow','Deep','Foam'].map(k=>['u'+k,{value:new THREE.Color()}])),
+ uSun:{value:new THREE.Vector3(0,1,0)},uMoon:{value:new THREE.Vector3(0,1,0)},uClouds:{value:null},uRipple:{value:null}};
+const canvasOf=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,w,h);let n=977;draw(g,(a=0,b=1)=>{n=(n*16807)%2147483647;return a+(b-a)*n/2147483647;});return new THREE.CanvasTexture(c);};
+// a strip of sky all the way round: red is cloud, green its shaded belly, blue the ink line about it
+paintUni.uClouds.value=canvasOf(2048,256,(g,R)=>{
+ const cloud=(x,base,r)=>{const k=4+(R()*3|0),puffs=[];for(let i=0;i<k;i++){const t=i/(k-1)-.5,m=1-Math.abs(t)*1.1;puffs.push([t*r*3.6+R(-.2,.2)*r,-r*m*R(.5,.8),r*m*R(.85,1.1)+r*.15]);}
+  for(const dx of [-2048,0,2048]){g.save();g.translate(x+dx,base);g.scale(.45,1);g.beginPath();g.rect(-r*6,-r*4,r*12,r*4+3);g.clip();
+   const body=grow=>{g.beginPath();for(const [px,py,q] of puffs){g.moveTo(px+q+grow,py);g.arc(px,py,q+grow,0,7);}g.rect(-r*1.8-grow,-r*.4-grow,r*3.6+grow*2,r*.4+grow);};
+   body(4);g.fillStyle='#00f';g.fill();body(0);g.fillStyle='#f00';g.fill();
+   body(0);g.clip();g.fillStyle='#ff0';g.beginPath();g.rect(-r*6,-r*.22,r*12,r);for(const [px,,q] of puffs){g.moveTo(px+q*.55,-r*.2);g.arc(px,-r*.2,q*.55,0,7);}g.fill();g.restore();}};
+ const base=[194,152,178,128,201,142,170];for(let i=0;i<24;i++)cloud(i*2048/24+R(-28,28),base[i%base.length]+R(-6,6),R(11,23));
+ for(let i=0;i<16;i++)cloud(R(0,2048),R(70,110),R(4,7));});
+paintUni.uClouds.value.wrapS=THREE.RepeatWrapping;paintUni.uClouds.value.minFilter=THREE.LinearFilter;paintUni.uClouds.value.generateMipmaps=false;
+// ripples for the lake: red light strokes, green dark ones, blue dots that catch the sun
+paintUni.uRipple.value=canvasOf(256,256,(g,R)=>{g.globalCompositeOperation='lighter';
+ const strokes=(n,colour,l0,l1,h0,h1,up)=>{for(let i=0;i<n;i++){const x=R(0,256),y=R(0,256),l=R(l0,l1),h=R(h0,h1)*up;tiled(g,x,y,l,()=>{g.beginPath();g.moveTo(-l,0);g.quadraticCurveTo(0,-h*2,l,0);g.quadraticCurveTo(0,-h*.6,-l,0);g.fillStyle=colour;g.fill();});}};
+ strokes(24,'#f00',9,22,3,5,1);strokes(18,'#0f0',12,28,3,6,-1);
+ scatterOn(g,R,46,5,q=>{g.fillStyle='#00f';ovalAt(g,0,0,2+q[0]*2.4,1.6+q[1]);g.fill();});});
+paintUni.uRipple.value.wrapS=paintUni.uRipple.value.wrapT=THREE.RepeatWrapping;
+const EDGE='float edge(float v,float at){float w=fwidth(v)*.7+1e-4;return smoothstep(at-w,at+w,v);}';
+const paintMat=(vertexShader,fragmentShader,extra={})=>noLine(new THREE.ShaderMaterial({vertexShader,fragmentShader,uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),...paintUni},...extra}));
+// a flat surface in the world, handing on its own position and the fog
+const flatVert=`attribute float shore;varying float vShore;varying vec2 vLocal;varying vec3 vWorld;
+#include <fog_pars_vertex>
+void main(){vShore=shore;vLocal=position.xz;vec4 w=modelMatrix*vec4(position,1.0);vWorld=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`;
+const flatFrag=body=>`uniform float uTime,uDetail,uStars;uniform vec3 uTop,uCloud,uOrb,uMid,uShallow,uDeep,uFoam,uSun,uMoon;uniform sampler2D uClouds,uRipple;
+varying float vShore;varying vec2 vLocal;varying vec3 vWorld;
+#include <fog_pars_fragment>
+${EDGE}
+void main(){float t=uTime;vec2 p=vWorld.xz;
+${body}
+gl_FragColor=vec4(col,1.0);
+#include <colorspace_fragment>
+#include <fog_fragment>
+}`;
+const lakeMat=paintMat(flatVert,flatFrag(`float ang=atan(vLocal.y,vLocal.x);
+ // flat bands of colour, deeper further out, with edges that shift
+ float d=vShore+sin(p.x*.55+t*.5)*.24+sin(p.y*.7-t*.4)*.2+sin(ang*19.)*.14;
+ vec3 col=uShallow;col=mix(col,uMid,edge(d,2.2));col=mix(col,mix(uMid,uDeep,.55),edge(d,5.8));col=mix(col,uDeep,edge(d,11.));
+ vec3 pale=mix(uShallow,uFoam,.75);
+ if(uDetail>.5){
+  // the clouds, mirrored
+  vec3 v=normalize(vWorld-cameraPosition);float el=degrees(asin(clamp(-v.y,0.,1.)));
+  // wide and low, shaken sideways and cut into slices, as a reflection on a moving surface breaks up
+  vec3 c=texture2D(uClouds,vec2(atan(v.x,v.z)/6.2831853*1.3+t*.0012+sin(el*4.6+t*1.7)*.0045+sin(el*11.-t*2.3)*.002,(el-7.)/15.)).rgb;
+  float slice=edge(sin(el*7.5-t*1.4),-.25);
+  col=mix(col,mix(col,uCloud,.46),edge(c.r,.5)*slice*edge(d,1.4));
+  // light and dark strokes sliding across each other
+  float lit=texture2D(uRipple,p/9.+vec2(t*.013,t*.005)).r,dim=texture2D(uRipple,p/13.+vec2(-t*.009,t*.008)+.37).g;
+  col=mix(col,uDeep*.72,edge(dim,.5)*.38);col=mix(col,pale,edge(lit,.5)*.6);
+  // a road of glints under the sun by day and the moon by night
+  vec2 to=normalize(v.xz);float road=mix(smoothstep(.9,.995,dot(to,normalize(uSun.xz))),smoothstep(.93,.997,dot(to,normalize(uMoon.xz))),uStars);
+  float dots=max(texture2D(uRipple,p/4.+vec2(t*.021,t*.004)).b,texture2D(uRipple,p/5.3-vec2(t*.006,t*.017)).b);
+  float twinkle=edge(dots,.5)*step(.15,sin(t*5.+p.x*4.1+p.y*6.7));
+  vec3 glint=mix(mix(uOrb,vec3(1.0),.5),vec3(.85,.9,1.0),uStars);
+  col=mix(col,glint,road*edge(lit,.5)*.6);col=mix(col,glint,twinkle*clamp(road+uStars*.25,0.,1.));
+ }
+ // the shore: a broken line that breathes in and out, a foam rim, and ink where it meets the sand
+ float ring=(1.0-edge(abs(d-1.15-.3*sin(t*1.3+ang*5.)),.1))*step(-.2,sin(ang*31.+t*.6));
+ float rim=1.0-edge(vShore+sin(ang*47.+t*2.)*.07,.42);
+ col=mix(col,pale,max(ring*.9,rim));col=mix(col,uDeep*.5,1.0-edge(vShore,.06));`),{fog:true});
+// the fountain's basins: rings spreading from where each stream lands
+const poolMat=paintMat(flatVert,flatFrag(`float r=length(vLocal);vec3 col=mix(uMid,uShallow,edge(r,1.15));
+ if(vWorld.y>1.0){col=mix(uShallow,uFoam,(1.0-edge(abs(fract(r*3.6-t*1.1)-.5),.13))*.7);col=mix(col,uDeep*.55,edge(r,.66));}
+ else{for(int i=0;i<5;i++){float a=float(i)*1.2566371;float q=distance(vLocal,vec2(cos(a),sin(a))*1.3);
+   col=mix(col,uFoam,(1.0-edge(abs(fract(q*2.7-t*1.3)-.5),.13))*(1.0-smoothstep(.2,.66,q))*.85);col=mix(col,uFoam,1.0-edge(q,.14));}
+  col=mix(col,uFoam,edge(r+.035*sin(atan(vLocal.y,vLocal.x)*17.+t*3.),1.62));col=mix(col,uDeep*.55,edge(r,1.71));}`),{fog:true});
+const streamMat=paintMat(`varying vec2 vUv;
+#include <fog_pars_vertex>
+void main(){vUv=uv;vec4 mvPosition=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`,`uniform float uTime;uniform vec3 uShallow,uFoam;varying vec2 vUv;
+#include <fog_pars_fragment>
+void main(){float dash=step(.5,fract(vUv.x*3.5-uTime*2.4+sin(vUv.y*6.2831853)*.12));
+gl_FragColor=vec4(mix(uShallow,uFoam,.25+dash*.75),(.62+dash*.33)*smoothstep(0.0,.06,vUv.x));
+#include <colorspace_fragment>
+#include <fog_fragment>
+}`,{fog:true,transparent:true,depthWrite:false});
+// joins shaped pieces, keeping their picture coordinates
+function pieces(list){const pos=[],uv=[];for(const geo of list){const g=geo.index?geo.toNonIndexed():geo;for(const v of g.attributes.position.array)pos.push(v);for(const v of g.attributes.uv.array)uv.push(v);g.dispose();}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));return g;}
+// the sky itself, always at the back: it turns with the camera and never comes any closer
+const skyDome=new THREE.Mesh(new THREE.SphereGeometry(1,48,24),paintMat(`varying vec3 vDir;
+void main(){vDir=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.0);gl_Position=vec4(p.xy,p.w*.999999,p.w);}`,
+`uniform float uTime,uStars;uniform vec3 uHorizon,uTop,uCloud,uShade,uOrb,uSun,uMoon;uniform sampler2D uClouds;varying vec3 vDir;
+${EDGE}
+void main(){vec3 d=normalize(vDir);float el=degrees(asin(clamp(d.y,-1.0,1.0))),az=atan(d.x,d.z)/6.2831853,day=1.0-uStars;
+ // the foot of the sky is the colour of the haze, so that far hills fade into it without a seam
+ vec3 col=mix(uHorizon,uTop,smoothstep(.6,10.0,el));
+ float a=degrees(acos(clamp(dot(d,uSun),-1.0,1.0)));
+ col=mix(col,uOrb,smoothstep(12.0,0.0,a)*.45*day);col=mix(col,uOrb,(1.0-edge(a,1.9))*day);col=mix(col,vec3(1.0),(1.0-edge(a,1.25))*day*.75);
+ float m=degrees(acos(clamp(dot(d,uMoon),-1.0,1.0))),bite=degrees(acos(clamp(dot(d,normalize(uMoon+vec3(.017,.014,.017))),-1.0,1.0)));
+ col=mix(col,vec3(.3,.4,.75),smoothstep(8.0,0.0,m)*.28*uStars);col=mix(col,vec3(.88,.87,.76),(1.0-edge(m,1.7))*edge(bite,1.45)*uStars);
+ // two banks of cloud, the further one smaller, paler and slower
+ for(int i=0;i<2;i++){bool far=i==0;
+  vec3 c=texture2D(uClouds,far?vec2(az*2.0+.37+uTime*.0012,(el+2.0)/20.0*1.7-.16):vec2(az+uTime*.0018,(el+2.0)/20.0)).rgb;
+  float fade=(far?.55:1.0)*smoothstep(.1,1.2,el),body=edge(c.r,.5),belly=edge(c.g,.5)*body,ink=edge(c.b,.5)*(1.0-body);
+  col=mix(col,uCloud,body*fade);col=mix(col,uShade,belly*fade);col=mix(col,uTop*.45,ink*fade*.45);}
+ gl_FragColor=vec4(col,1.0);
+#include <colorspace_fragment>
+}`,{side:THREE.BackSide,depthWrite:false}));
+skyDome.frustumCulled=false;skyDome.renderOrder=1000;skyDome.userData.sky=true;
 function sheet(size,color,y){const m=mesh(new THREE.PlaneGeometry(size,size),paint(color),0,y,0);m.rotation.x=-Math.PI/2;return m;}
 const statics=[],worldFrom=scene.children.length;
 sheet(420,0x7fb852,-.04);sheet(162,0x92cc55,0);
@@ -4475,15 +4582,14 @@ scatter(floorQuad,patchMat,patches,(d,p)=>{d.position.set(p.x,p.y,p.z);d.scale.s
  const flags=[];for(const p of PATHS)for(let i=0;i<p.line.length;i++){const [x,z]=p.line[i];if(p.stone||hyp(x-RUINS.x,z-RUINS.z)<RUINS.r+6)for(let j=0;j<3;j++)flags.push({x:x+rnd(-1,1)*p.w*.34,z:z+rnd(-.5,.5),r:rnd(0,6),s:rnd(.34,.55)});}
  clutter.push(...scatter(new THREE.CircleGeometry(1,6).rotateX(-Math.PI/2),surfaced('rock',paint(0xffffff)),flags,(d,f)=>{d.position.set(f.x,.028+(f.s%.01)*.2,f.z);d.rotation.y=f.r;d.scale.set(f.s,1,f.s*.8);return f.s>.45?0xb9bcc4:0xa6a9b5;}));}
 
-// ---- Silverpond: sand, bed, translucent water, shoreline foam
-const foam=[],lakeTint=flat(0x6fdde6,.66);
+// ---- Silverpond: sand, the painted surface, and what grows round it
 {const shape=(k,y,mat,order=0)=>{const pos=[0,y,0],idx=[];for(let i=0;i<=96;i++){const a=i/96*Math.PI*2,r=LAKE.radius(a)+k;pos.push(Math.cos(a)*r,y,Math.sin(a)*r);if(i)idx.push(0,i+1,i);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const m=mesh(g,mat,LAKE.x,0,LAKE.z);m.renderOrder=order;return m;};
- shape(2.2,.012,surfaced('dirt',paint(0xe8d39a)));shape(.2,.016,paint(0x2f8f9e));shape(0,.034,lakeTint,-1);
- for(let n=0;n<3;n++){const pos=[],idx=[];for(let i=0;i<=192;i++){const a=i/192*Math.PI*2,r=LAKE.radius(a)-.35-n*1.15,w=.09+Math.max(0,Math.sin(a*23+n*2))*(.22-n*.05);
-   pos.push(Math.cos(a)*r,0,Math.sin(a)*r,Math.cos(a)*(r-w),0,Math.sin(a)*(r-w));if(i){const b=i*2;idx.push(b-2,b,b-1,b-1,b,b+1);}}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);
-  const m=mesh(g,flat(0xffffff,.7),LAKE.x,.045+n*.002,LAKE.z);foam.push(m);}
+ shape(2.2,.012,surfaced('dirt',paint(0xe8d39a)));
+ // each vertex knows how far it is from the shore, which is all the painting needs
+ {const pos=[],shore=[],N=128,OVER=.2;for(let i=0;i<N;i++){const a=i/N*Math.PI*2,b=(i+1)/N*Math.PI*2,ra=LAKE.radius(a),rb=LAKE.radius(b);
+   pos.push(0,0,0,Math.cos(b)*(rb+OVER),0,Math.sin(b)*(rb+OVER),Math.cos(a)*(ra+OVER),0,Math.sin(a)*(ra+OVER));shore.push(LAKE.radius((a+b)/2),-OVER,-OVER);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('shore',new THREE.Float32BufferAttribute(shore,1));mesh(g,lakeMat,LAKE.x,.034,LAKE.z);}
  const reeds=[],pads=[],pebbles=[];
  for(let i=0;i<150;i++){const a=rnd(Math.PI*.55,Math.PI*1.75)+(i%5===0?rnd(1,2.6):0),r=LAKE.radius(a)+rnd(-1.4,.4),x=LAKE.x+Math.cos(a)*r,z=LAKE.z+Math.sin(a)*r;if(Math.abs(z-DOCK.z)>4||x<DOCK.x0-8)reeds.push({x,z,h:rnd(.7,1.4)});}
  for(let i=0;i<60;i++){const a=rnd(Math.PI*.4,Math.PI*1.8),r=LAKE.radius(a)-rnd(2,6),x=LAKE.x+Math.cos(a)*r,z=LAKE.z+Math.sin(a)*r;pads.push({x,z,s:rnd(.35,.7),r:rnd(0,6)});}
@@ -4497,7 +4603,7 @@ const foam=[],lakeTint=flat(0x6fdde6,.66);
  for(let x=DOCK.x0+.3;x<DOCK.x1+.6;x+=.62)mesh(new THREE.BoxGeometry(.56,.1,DOCK.half*2),wood,x,.035,DOCK.z);
  for(let x=DOCK.x0+.2;x<=DOCK.x1-1;x+=len/5)for(const s of [-1,1]){mesh(new THREE.CylinderGeometry(.13,.15,.75,8),post,x,.3,DOCK.z+s*(DOCK.half+.05));}
  mesh(new THREE.CylinderGeometry(.22,.22,.4,10),post,DOCK.x0+.7,.3,DOCK.z-.8);addObstacle(DOCK.x0+.7,DOCK.z-.8,.22);}
-function animateWater(t){for(let n=0;n<foam.length;n++){const k=1+Math.sin(t*1.3+n*2.1)*.012;foam[n].scale.set(k,1,k);foam[n].material.opacity=.42+.34*Math.sin(t*1.7+n*2.4);}}
+function animateWater(t){paintUni.uTime.value=t%3600;}
 
 // ================= WOODS, MEADOW TREES, RUINS =================
 const trees=[],pines=[],rocks=[];
@@ -4555,6 +4661,7 @@ castFrom(ruinsFrom);
  for(const h of hills)mesh(new THREE.IcosahedronGeometry(1,1),paint(h.c),h.x,-1,h.z).scale.set(h.w,h.h,h.w);}
 
 for(const o of scene.children.slice(worldFrom))if(!statics.includes(o))statics.push(o);
+scene.add(skyDome);
 const shadow=(s,p)=>{const m=mesh(new THREE.PlaneGeometry(s,s),flat(0x1d3a20,.45,false,softTex),0,.04,0,p);m.rotation.x=-Math.PI/2;return m;};
 // soft blob shadows, filled in once the town has added its footprints
 function buildShadows(){scatter(floorQuad,flat(0x1d3a20,.42,false,softTex),blobs,(d,b)=>{d.position.set(b.x,.038,b.z);d.scale.set(b.s,1,b.s);});}
@@ -4810,10 +4917,9 @@ const oakFrom=scene.children.length;
   for(let i=0;i<4;i++){const arm=new THREE.Group();arm.rotation.z=i*Math.PI/2;hub.add(arm);box(.18,4.6,.14,wood,0,2.3,0,arm);box(1.05,3.3,.06,surfaced('cloth',toon(0xfff1d6)),.6,2.8,0,arm);for(let k=0;k<5;k++)box(1.15,.09,.1,wood,.58,1.25+k*.77,.042,arm);}
   spinners.push(hub);tall.push({group:tower,x:7,z:16,side:3.6,hub,hubY:6.7});addObstacle(7,16,2.4);blobs.push({x:7,z:16,s:7.5});}
  // fountain
- const water=flat(0x8fe6ee,.75);
- {const {x,z}=LANDMARK.fountain;mesh(new THREE.CylinderGeometry(2,2.15,.55,20),rock,x,.27,z);const pool=mesh(new THREE.CircleGeometry(1.75,20),water,x,.57,z);pool.rotation.x=-Math.PI/2;
+ {const {x,z}=LANDMARK.fountain;mesh(new THREE.CylinderGeometry(2,2.15,.55,20),rock,x,.27,z);mesh(pieces([new THREE.CircleGeometry(1.75,40).rotateX(-Math.PI/2).translate(0,.57,0),new THREE.CircleGeometry(.72,28).rotateX(-Math.PI/2).translate(0,2.056,0)]),poolMat,x,0,z);
   mesh(new THREE.CylinderGeometry(.25,.4,1.5,10),rock,x,1.1,z);mesh(new THREE.CylinderGeometry(.85,.4,.3,14),rock,x,1.9,z);
-  mesh(new THREE.SphereGeometry(.22,10,8),rock,x,2.2,z);for(let i=0;i<5;i++){const a=i/5*6.28;mesh(new THREE.CylinderGeometry(.04,.09,1.2,6),water,x+Math.cos(a)*.95,1.3,z+Math.sin(a)*.95);}
+  mesh(new THREE.SphereGeometry(.22,10,8),rock,x,2.2,z);mesh(pieces([0,1,2,3,4].map(i=>{const a=i*Math.PI*.4,at=(r,y)=>new THREE.Vector3(Math.cos(a)*r,y,Math.sin(a)*r);return new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(at(.7,2.06),at(1.18,2.55),at(1.3,.58)),20,.055,6);})),streamMat,x,0,z);
   addObstacle(x,z,2.2);blobs.push({x,z,s:6});}
  // market stalls with striped awnings
  const stripes=(a,b)=>canvasTex(g=>{for(let i=0;i<8;i++){g.fillStyle=i%2?a:b;g.fillRect(i*32,0,32,256);}});
@@ -5760,7 +5866,7 @@ function drawMap(dt){mapT-=dt;if(mapT>0)return;mapT=.08;
  mctx.fillStyle='#fff';mctx.lineWidth=3;mctx.beginPath();mctx.moveTo(0,-13);mctx.lineTo(9,10);mctx.lineTo(0,5);mctx.lineTo(-9,10);mctx.closePath();mctx.stroke();mctx.fill();mctx.restore();}
 
 // static scenery keeps a fixed transform instead of rebuilding it every frame
-{const actors=new Set([...smoke.flatMap(c=>c.puffs),hero.root,...foes.map(f=>f.g),...foes.flatMap(f=>f.wardFx?[f.wardFx,...f.wardFx.children]:[]),...SPECIALISTS.map(s=>s.p.root),...VILLAGERS.map(v=>v.p.root)]),moving=new Set([...spinners,...foam,...tall.map(b=>b.group)]);
+{const actors=new Set([...smoke.flatMap(c=>c.puffs),hero.root,...foes.map(f=>f.g),...foes.flatMap(f=>f.wardFx?[f.wardFx,...f.wardFx.children]:[]),...SPECIALISTS.map(s=>s.p.root),...VILLAGERS.map(v=>v.p.root)]),moving=new Set([...spinners,...tall.map(b=>b.group)]);
  const fix=o=>{if(!moving.has(o)){o.updateMatrix();o.matrixAutoUpdate=false;}o.children.forEach(fix);};
  for(const o of scene.children)if(!actors.has(o)&&(o.isMesh||o.isGroup))fix(o);}
 // ================= PASS THREE: SHARED STATE =================
@@ -6027,10 +6133,10 @@ $('bSneak').addEventListener('click',e=>{sneakToggle=!sneakToggle;e.currentTarge
 
 // ================= TIME OF DAY =================
 const TIMES=[
- {name:'Morning',sky:0xc3e8e4,near:38,far:205,hemi:0xfff8e8,bounce:0x7f8fb0,hemiI:1.5,sun:0xfff0d0,sunI:1.8,dir:[-6,10,5],lamp:0xffd977,lake:0x6fdde6,ground:0xffffff,player:0,fire:4,stars:0},
- {name:'Golden Dusk',sky:0xf3ad7e,near:34,far:185,hemi:0xffd9b4,bounce:0x6e5c8c,hemiI:1.25,sun:0xffa05a,sunI:1.7,dir:[-11,4.5,3],lamp:0xffdc7a,lake:0xd99fa8,ground:0xd9a98a,player:2.2,fire:6,stars:0},
- {name:'Starry Night',sky:0x1d2752,near:30,far:170,hemi:0x9fb4f0,bounce:0x454d80,hemiI:1.15,sun:0xaec4ff,sunI:1.0,dir:[5,9,-3],lamp:0xfff0ad,lake:0x3f86b8,ground:0x45547e,player:4,fire:13,stars:1}];
-const COLORS=['sky','hemi','bounce','sun','lamp','lake','ground'],NUMBERS=['near','far','hemiI','sunI','player','fire','stars'];
+ {name:'Morning',sky:0xc3e8e4,near:38,far:205,hemi:0xfff8e8,bounce:0x7f8fb0,hemiI:1.5,sun:0xfff0d0,sunI:1.8,dir:[-6,10,5],lamp:0xffd977,lake:0x6fdde6,ground:0xffffff,player:0,fire:4,stars:0,top:0x5ea6e6,cloud:0xffffff,shade:0xbcd9ee,orb:0xfff0b0,shallow:0x9cefe2,deep:0x2f9cc4,foam:0xffffff,sunAz:-.876,sunEl:7.5},
+ {name:'Golden Dusk',sky:0xf3ad7e,near:34,far:185,hemi:0xffd9b4,bounce:0x6e5c8c,hemiI:1.25,sun:0xffa05a,sunI:1.7,dir:[-11,4.5,3],lamp:0xffdc7a,lake:0xd99fa8,ground:0xd9a98a,player:2.2,fire:6,stars:0,top:0x7560a8,cloud:0xffd2a2,shade:0xd5768c,orb:0xffc45e,shallow:0xf6c6a8,deep:0x8a68a0,foam:0xfff0dc,sunAz:-1.304,sunEl:5.6},
+ {name:'Starry Night',sky:0x1d2752,near:30,far:170,hemi:0x9fb4f0,bounce:0x454d80,hemiI:1.15,sun:0xaec4ff,sunI:1.0,dir:[5,9,-3],lamp:0xfff0ad,lake:0x3f86b8,ground:0x45547e,player:4,fire:13,stars:1,top:0x0b1033,cloud:0x39487f,shade:0x27336a,orb:0xffc45e,shallow:0x5f9fc4,deep:0x234a80,foam:0xb4d4f4,sunAz:-1.304,sunEl:-5}];
+const COLORS=['sky','hemi','bounce','sun','lamp','lake','ground','top','cloud','shade','orb','shallow','deep','foam'],NUMBERS=['near','far','hemiI','sunI','player','fire','stars','sunAz','sunEl'];
 let routinesOn=false;
 // the day runs by itself: seconds spent in each hour, and how long the light takes to turn
 const DAY=[240,150,210],TURN=20,CLOCK_KEY='paleKeeperDayClock',HOURS=['Morning','Dusk','Night'],
@@ -6042,9 +6148,15 @@ const playerLight=new THREE.PointLight(0xffc27a,0,11,1.4);scene.add(playerLight)
 const starPos=new Float32Array(220*3);for(let i=0;i<220;i++){const a=Math.random()*6.283,r=200,y=4+Math.random()*73;starPos.set([Math.cos(a)*r,y,Math.sin(a)*r],i*3);}
 const starGeo=new THREE.BufferGeometry();starGeo.setAttribute('position',new THREE.BufferAttribute(starPos,3));
 const stars=new THREE.Points(starGeo,noLine(new THREE.PointsMaterial({color:0xffffff,size:2.2,sizeAttenuation:false,fog:false,transparent:true,opacity:0,depthWrite:false})));stars.visible=false;stars.frustumCulled=false;scene.add(stars);
+// an orb in the sky, given the way round it sits and how high it is in degrees
+const skyPoint=(v,az,el)=>{const e=el*Math.PI/180;v.set(Math.sin(az)*Math.cos(e),Math.sin(e),Math.cos(az)*Math.cos(e));};
+function paintSky(){const u=paintUni;u.uStars.value=now_.stars;
+ for(const [k,v] of [['Horizon','sky'],['Top','top'],['Cloud','cloud'],['Shade','shade'],['Orb','orb'],['Mid','lake'],['Shallow','shallow'],['Deep','deep'],['Foam','foam']])u['u'+k].value.copy(now_[v]);
+ // the sun sits where the light comes from and sets as night falls; the moon climbs with the stars
+ skyPoint(u.uSun.value,now_.sunAz,now_.sunEl);skyPoint(u.uMoon.value,2.111,1+6*now_.stars);}
 function applyLight(){scene.background.copy(now_.sky);scene.fog.color.copy(now_.sky);scene.fog.near=now_.near;scene.fog.far=now_.far;
  hemi.color.copy(now_.hemi);hemi.groundColor.copy(now_.bounce);hemi.intensity=now_.hemiI;sun.color.copy(now_.sun);sun.intensity=now_.sunI;
- lit.color.copy(now_.lamp);lampGlass.color.copy(now_.lamp);lampHalo.color.copy(now_.lamp);lampHalo.opacity=.14+.46*now_.stars;lakeTint.color.copy(now_.lake);patchMat.color.copy(now_.ground);tod.fire=now_.fire;playerLight.intensity=now_.player;stars.material.opacity=now_.stars;stars.visible=now_.stars>.01;
+ lit.color.copy(now_.lamp);lampGlass.color.copy(now_.lamp);lampHalo.color.copy(now_.lamp);lampHalo.opacity=.14+.46*now_.stars;paintSky();patchMat.color.copy(now_.ground);tod.fire=now_.fire;playerLight.intensity=now_.player;stars.material.opacity=now_.stars;stars.visible=now_.stars>.01;
  // the page colour behind the scene only needs a few steps, not one every frame
  if(tod.k>=1||Math.abs(tod.k-tod.cssK)>=.05){tod.cssK=tod.k;document.body.style.setProperty('--sky','#'+now_.sky.getHexString());}}
 // by default townsfolk are placed at their new spots; the running clock has them walk there instead
@@ -7828,7 +7940,7 @@ function heldMeshes(list){const keep=new Set(),seen=new Set();const scan=(v,d)=>
   if(v.isObject3D){if(v.isMesh)keep.add(v);return;}if(d>4||v.isMaterial||v.isBufferGeometry||v.isVector3||v instanceof Node||ArrayBuffer.isView(v))return;
   for(const k in v){const d_=Object.getOwnPropertyDescriptor(v,k);if(d_&&'value' in d_)scan(d_.value,d+1);}};
  for(const v of list)scan(v,0);return keep;}
-{const towers=tall.map(b=>b.group),moving=new Set([...towers,...spinners,hero.root,ally.g,...foes.map(f=>f.g),...VILLAGERS.map(v=>v.p.root),...SPECIALISTS.map(v=>v.p.root),...smoke.flatMap(c=>c.puffs),...foam]);
+{const towers=tall.map(b=>b.group),moving=new Set([...towers,...spinners,hero.root,ally.g,...foes.map(f=>f.g),...VILLAGERS.map(v=>v.p.root),...SPECIALISTS.map(v=>v.p.root),...smoke.flatMap(c=>c.puffs)]);
  weld(statics,scene,moving,WELD_CELL);
  // fountain spouts and other repeats of one unlit or water material become one mesh each
  {scene.updateMatrixWorld(true);const same=new Map();for(const o of statics)if(o.isMesh&&!o.isInstancedMesh&&o.parent===scene&&!o.children.length&&!o.material.isMeshToonMaterial&&!o.material.map&&!moving.has(o)){let a=same.get(o.material);if(!a)same.set(o.material,a=[]);a.push(o);}
@@ -7891,7 +8003,7 @@ function setGraphics(next){if(!Object.hasOwn(GFX,next))return gfx;gfx=next;const
  if(renderer.getPixelRatio()!==ratio){renderer.setPixelRatio(ratio);resize();}
  if(sun.shadow.mapSize.x!==q.shadow){sun.shadow.mapSize.set(q.shadow,q.shadow);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
  SHADOW_STEP=SHADOW_HALF*2/q.shadow*Math.round(q.shadow/32);sunKey='';renderer.shadowMap.needsUpdate=true;
- fxCap=q.fx;trimFx(fxCap);updateClutter();surfUniforms.uSurfMix.value=next==='low'?0:SURF_STRENGTH;
+ fxCap=q.fx;trimFx(fxCap);updateClutter();surfUniforms.uSurfMix.value=next==='low'?0:SURF_STRENGTH;paintUni.uDetail.value=next==='low'?0:1;
  $('gfx').textContent='Graphics: '+q.label;try{localStorage.setItem(GFX_KEY,next);}catch{}return gfx;}
 $('gfx').addEventListener('click',()=>{const k=Object.keys(GFX);setGraphics(k[(k.indexOf(gfx)+1)%k.length]);});
 setGraphics(gfx);updateNodes();
@@ -8113,8 +8225,8 @@ function tick(now){
  camPos.lerp(h.position,Math.min(1,raw*5));
  const j=reduce.matches?0:stepShake(raw)*.3*COMFORT[comfort].shake,ck=1-Math.exp(-10*raw);
  cam.dist+=(cam.goal-cam.dist)*ck;cam.yaw+=(cam.yawGoal-cam.yaw)*ck;
- const far=cam.dist*(camera.aspect<1?1.1:1),flatDist=Math.cos(VIEW.pitch)*far;
- camera.position.set(camPos.x+Math.sin(cam.yaw)*flatDist+(Math.random()-.5)*j,1.2+Math.sin(VIEW.pitch)*far+(Math.random()-.5)*j,camPos.z+Math.cos(cam.yaw)*flatDist);
+ const far=cam.dist*(camera.aspect<1?1.1:1),near=Math.max(0,Math.min(1,(VIEW.dist-cam.dist)/(VIEW.dist-VIEW.min))),pitch=VIEW.pitch-(VIEW.pitch-VIEW.low)*near,flatDist=Math.cos(pitch)*far;
+ camera.position.set(camPos.x+Math.sin(cam.yaw)*flatDist+(Math.random()-.5)*j,1.2+Math.sin(pitch)*far+(Math.random()-.5)*j,camPos.z+Math.cos(cam.yaw)*flatDist);
  const ahead=cam.dist*.27;camera.lookAt(camPos.x-Math.sin(cam.yaw)*ahead,1.5,camPos.z-Math.cos(cam.yaw)*ahead);camera.updateMatrixWorld();
  // the glow billboard turns to face the camera
  hero.glow.quaternion.copy(camera.quaternion).premultiply(hero.glow.parent.getWorldQuaternion(glowQ).invert());
@@ -8135,7 +8247,7 @@ function tick(now){
  outline.render(scene,camera);
 }
 renderer.setAnimationLoop(tick);
-window.keeper={surfaces:{kinds:SURF,uniforms:surfUniforms},pale:{list:PALE,lit:paleLit,seen:paleSeen,mend:MEND},get feast(){return feast.shown;},clock:{lengths:DAY,get on(){return clockOn;},set on(v){setClock(v);},get t(){return tod.t;},set t(v){tod.t=+v||0;},get hour(){return tod.index;}},tips:{list:TIPS,get seen(){return [...tipsSeen];},get on(){return tipsOn;},get now(){return tipNow&&tipNow.id;},set:setTips,reset:resetTips,learn:did},settings:{open:openSettings,vol,setVolume,get buses(){return ac?{master,sfx:sfxBus,ambience:ambBus}:null;}},quests:{config:QUEST_CONFIG,state:quests,status:statusOf,accept:acceptQuest,turnIn:turnInQuest,pin:pinQuest,progress,open:openQuests,data:questData,clean:questClean,get error(){return turnInError;}},routines:{spots:SPOTS,schedules:SCHEDULES,list:SCHEDULED,spotAt,apply:applySchedules,markers},setGraphics,get graphics(){return gfx;},perf:{clutter,lampPool,nodes:RESOURCES,nodeChunks,sun,renderer,get fx(){return fx.length;}},combat:{setComfort,get comfort(){return comfort;},calm:()=>calmCombat(),glints,heroPush,get heroStop(){return heroStop;},get buffers(){return [bufSwipe,bufDash];},get shake(){return shake;},doSwipe,doDash,hurt,damage,aggro,skinsOf,get hero(){return hero;},get heroHp(){return hp;},set heroHp(v){hp=v;},get dodge(){return dodge;},get dashT(){return dashT;},get cd(){return cd;}},VILLAGERS,SPECIALISTS,HOLLOW,makeFigure,ally,familiar,setOrder,setStance,allyGive,allyTake,quickPing,openAlly,hurtAlly,allyStats,openWheel,closeWheel,ALLY_ROSTER,allyShots,sound:soundDebug,get level(){return hero_.level;},get xp(){return hero_.xp;},xpNeed,grantXp,setLevel,openBoard,boss,bossPhase,engageBoss:engage,spawnEnemy,adds,enemyBolts:ebolts,hazards:{rings,waves},get gold(){return gold;},set gold(v){gold=0;addGold(v);},WEAPONS,ARMOUR,SPELLS,POTIONS,equipped,owned,spellSlots,openShop,closeShop,buyItem,sellItem,equipWeapon,equipArmour,equipSpell,usePotion,castSpell,coins,saveGame,loadGame,resetSave,wildlife,loot,bolts,campsites,activeBuffs,get fishing(){return fishing&&fishing.state;},get timeOfDay(){return TIMES[tod.index].name;},setTimeOfDay,craftCamp,castFish,shootBolt,toggleInventory,cookMeal,scene,grid,CAMPS,SAFE,SPECIALISTS,VILLAGERS,RESOURCES,resources,interact,closeTalk,walkable,inSafe,get talking(){return !!talking;},get zone(){return zone;},get offer(){return offer.found?offer.verb:null;},cam,J,have,get audio(){return ac&&ac.state;},sfx,doSwipe,doStorm,doDash,restart,hurt,hero,foes,obstacles,damage,cd,renderer,goto:(x,z)=>{target=new THREE.Vector3(clampB(x),0,clampB(z));},get target(){return target;},get swing(){return swing;},get state(){return {hp,maxHp:maxHp(),combo,best,over,step,storm};}};
+window.keeper={painted:paintUni,surfaces:{kinds:SURF,uniforms:surfUniforms},pale:{list:PALE,lit:paleLit,seen:paleSeen,mend:MEND},get feast(){return feast.shown;},clock:{lengths:DAY,get on(){return clockOn;},set on(v){setClock(v);},get t(){return tod.t;},set t(v){tod.t=+v||0;},get hour(){return tod.index;}},tips:{list:TIPS,get seen(){return [...tipsSeen];},get on(){return tipsOn;},get now(){return tipNow&&tipNow.id;},set:setTips,reset:resetTips,learn:did},settings:{open:openSettings,vol,setVolume,get buses(){return ac?{master,sfx:sfxBus,ambience:ambBus}:null;}},quests:{config:QUEST_CONFIG,state:quests,status:statusOf,accept:acceptQuest,turnIn:turnInQuest,pin:pinQuest,progress,open:openQuests,data:questData,clean:questClean,get error(){return turnInError;}},routines:{spots:SPOTS,schedules:SCHEDULES,list:SCHEDULED,spotAt,apply:applySchedules,markers},setGraphics,get graphics(){return gfx;},perf:{clutter,lampPool,nodes:RESOURCES,nodeChunks,sun,renderer,get fx(){return fx.length;}},combat:{setComfort,get comfort(){return comfort;},calm:()=>calmCombat(),glints,heroPush,get heroStop(){return heroStop;},get buffers(){return [bufSwipe,bufDash];},get shake(){return shake;},doSwipe,doDash,hurt,damage,aggro,skinsOf,get hero(){return hero;},get heroHp(){return hp;},set heroHp(v){hp=v;},get dodge(){return dodge;},get dashT(){return dashT;},get cd(){return cd;}},VILLAGERS,SPECIALISTS,HOLLOW,makeFigure,ally,familiar,setOrder,setStance,allyGive,allyTake,quickPing,openAlly,hurtAlly,allyStats,openWheel,closeWheel,ALLY_ROSTER,allyShots,sound:soundDebug,get level(){return hero_.level;},get xp(){return hero_.xp;},xpNeed,grantXp,setLevel,openBoard,boss,bossPhase,engageBoss:engage,spawnEnemy,adds,enemyBolts:ebolts,hazards:{rings,waves},get gold(){return gold;},set gold(v){gold=0;addGold(v);},WEAPONS,ARMOUR,SPELLS,POTIONS,equipped,owned,spellSlots,openShop,closeShop,buyItem,sellItem,equipWeapon,equipArmour,equipSpell,usePotion,castSpell,coins,saveGame,loadGame,resetSave,wildlife,loot,bolts,campsites,activeBuffs,get fishing(){return fishing&&fishing.state;},get timeOfDay(){return TIMES[tod.index].name;},setTimeOfDay,craftCamp,castFish,shootBolt,toggleInventory,cookMeal,scene,grid,CAMPS,SAFE,SPECIALISTS,VILLAGERS,RESOURCES,resources,interact,closeTalk,walkable,inSafe,get talking(){return !!talking;},get zone(){return zone;},get offer(){return offer.found?offer.verb:null;},cam,J,have,get audio(){return ac&&ac.state;},sfx,doSwipe,doStorm,doDash,restart,hurt,hero,foes,obstacles,damage,cd,renderer,goto:(x,z)=>{target=new THREE.Vector3(clampB(x),0,clampB(z));},get target(){return target;},get swing(){return swing;},get state(){return {hp,maxHp:maxHp(),combo,best,over,step,storm};}};
 }
 main().catch(e=>{console.error(e);$('err').hidden=false;});
 </script>
