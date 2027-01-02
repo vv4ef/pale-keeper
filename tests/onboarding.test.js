@@ -68,7 +68,7 @@ test('every tip appears at its moment and is retired by doing the thing', async 
   try {
     await g.run(PLAYER_KIT);
     const ids = await g.run(() => keeper.tips.list.map(t => t.id));
-    assert.deepEqual(ids, ['potion', 'ward', 'swipe', 'dodge', 'spell', 'move', 'board', 'journal', 'fish', 'gather', 'camp', 'rook']);
+    assert.deepEqual(ids, ['potion', 'ward', 'swipe', 'dodge', 'spell', 'move', 'board', 'journal', 'fish', 'gather', 'camp', 'rook', 'lantern', 'pale']);
 
     const shown = await g.run(() => {
       const k = keeper, h = k.combat.hero.root, out = {};
@@ -85,6 +85,8 @@ test('every tip appears at its moment and is retired by doing the thing', async 
         gather: () => { const n = k.RESOURCES.find(n => n.away <= 0); tp(n.x + 1, n.z); safe(); },
         camp: () => { tp(30, 30); k.resources.wood = 5; safe(); },
         rook: () => { tp(0, 45); k.setLevel(2); },
+        lantern: () => { const l = k.pale.list[0]; tp(l.x, l.z - 18); safe(); },
+        pale: () => { tp(0, 45); k.setLevel(2); },
       };
       for (const t of k.tips.list) {
         k.resetSave(); __step(10);

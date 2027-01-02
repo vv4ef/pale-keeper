@@ -89,6 +89,7 @@ body:not(.touch) #bSwipe::after{content:"Space"}body:not(.touch) #bDash::after{c
 #hud{z-index:3;position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:max(10px,env(safe-area-inset-left,0px));width:172px;box-sizing:border-box;padding:7px 9px;display:flex;flex-direction:column;gap:3px;pointer-events:none;font-size:14px}
 #hpBar{position:relative;height:18px;border-radius:8px;background:#3a2f55;overflow:hidden;border:2px solid #17122b}
 #hpFill{position:absolute;left:0;top:0;bottom:0;background:#3f9d5c}
+#hpBar.mending{box-shadow:0 0 0 2px #bff6ff,0 0 10px #8fe8ff}
 #hpText{position:absolute;inset:0;text-align:center;font-size:12px;line-height:18px;text-shadow:0 1px 2px #000}
 .purse{display:flex;align-items:center;gap:6px;color:var(--accent);font-size:15px}
 .coin{display:inline-block;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#ffc43d 55%,#c98a12);border:2px solid #17122b}

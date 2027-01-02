@@ -44,6 +44,10 @@ const CAMPS=[
  {name:'Glade camp',x:-14,z:-34,n:4,tier:2,mix:['sprout','warden','shell','blossom']},{name:'Deepwood camp',x:6,z:-57,n:3,tier:3,mix:['sprout','shell','blossom']},
  {name:'Broken road camp',x:22,z:-28,n:3,tier:2,mix:['sprout','blossom','shell']},{name:'Far field camp',x:56,z:-14,n:4,tier:3,mix:['warden','shell','shell','blossom']},
  {name:'Elder courtyard',x:37,z:-49,n:2,tier:3,elder:true}];
+// four pale lanterns stand dark in the bare parts of the map: lighting them helps the keeper mend
+const PALE=[{id:'ember',x:-26.5,z:72,puzzle:'ember'},{id:'shy',x:70,z:25,puzzle:'shy'},{id:'bowls',x:71,z:-70,puzzle:'bowls'},{id:'plates',x:-67,z:-69,puzzle:'plates'}];
+const paleLit=new Set(),paleSeen=new Set(),MEND=.006,MEND_DELAY=4;
+const darkNear=(h,r)=>{let best=null,d=r;for(const L of PALE){if(paleLit.has(L.id))continue;const e=hyp(h.x-L.x,h.z-L.z);if(e<d){d=e;best=L;}}return best;};
 const REGIONS=[
  {name:'Oakhaven',test:(x,z)=>inSafe(x,z)},
  {name:'Fernhollow',test:(x,z)=>hyp(x-50,z-50)<18},
@@ -1010,7 +1014,10 @@ const SOUNDS={
  questTick:()=>{tone('sine',1319,1319,.16,.1);},
  questReady:()=>{[880,1175].forEach((f,i)=>tone('sine',f,f,.3,.16,i*.1));},
  questDone:()=>{[587,740,880,1175].forEach((f,i)=>tone('triangle',f,f,.35,.15,i*.08));},
- questFresh:()=>{[988,784,988].forEach((f,i)=>tone('sine',f,f,.22,.11,i*.09));}};
+ questFresh:()=>{[988,784,988].forEach((f,i)=>tone('sine',f,f,.22,.11,i*.09));},
+ lantern:()=>{[523,784,1047,1568,2093].forEach((f,i)=>tone('sine',f,f,.9,.16,i*.11));hiss('highpass',3000,6500,.8,.7,.1,.2);},
+ flit:()=>{tone('sine',880,1760,.18,.16);hiss('highpass',2600,5200,1,.2,.12,.02);},
+ bowl0:()=>{tone('sine',523,523,.5,.3);},bowl1:()=>{tone('sine',659,659,.5,.3);},bowl2:()=>{tone('sine',784,784,.5,.3);}};
 let pitchVar=1;
 const VARIED=new Set(['quest','questTick','questReady','questDone','questFresh','whoosh','thwack','thud','crit','armourhit','dodge','slip','tell','shellhit','petal','ebolt']),lastSound={},MIN_GAP={questTick:.35,thwack:.05,crit:.07,armourhit:.07,shellhit:.06,tell:.2};
 function sfx(name){if(!ac||muted||ac.state!=='running')return;const gap=MIN_GAP[name];if(gap){if(ac.currentTime-(lastSound[name]??-9)<gap)return;lastSound[name]=ac.currentTime;}
@@ -1081,7 +1088,7 @@ function damage(f,amt,crit,from,push,stun=0,mult=1){if(!live(f))return;const hea
  else if(f.state==='idle')f.state='chase';
  number(f.g.position,crit?amt+'!':amt,crit);if(crit)sfx('crit');else if(!(f.kind==='shell'&&f.shell>0))sfx(f.elder?'armourhit':'thwack');if(!byAlly){combo++;comboT=3;best=Math.max(best,combo);}
  if(f.hp<=0){sfx('pop');flashOff(f);f.skin.emissive.setScalar(0);f.v.set(0,0,0);f.b.scale.set(1,1,1);f.b.position.y=0;f.dead=.3;dust(f.g.position,f.elder?16:6,f.elder?3:1);if(!(f.temp&&f.camp===bossCamp)){killDrops(f);dropCoins(f);}onKill(f);}}
-function hurt(d,fx,fz){if(over||frozen()||inv>0||inSafe(hero.root.position.x,hero.root.position.z))return;if(dodge>0){if(clock-slipAt>.4){slipAt=clock;sfx('slip');}return;}cancelFishing();sfx(equipped.armour==='traveler'?'thud':'armourhit');d=Math.max(1,Math.round(d*takenShare()));hp=Math.max(0,hp-d);inv=1;combo=0;shake=Math.max(shake,Math.min(.55,.22+d*.01));flashOn(hero);shove(heroPush,hero.root.position,fx,fz,Math.min(6,2.5+d*.15));number(hero.root.position,'-'+d,false);
+function hurt(d,fx,fz){if(over||frozen()||inv>0||inSafe(hero.root.position.x,hero.root.position.z))return;if(dodge>0){if(clock-slipAt>.4){slipAt=clock;sfx('slip');}return;}cancelFishing();sfx(equipped.armour==='traveler'?'thud':'armourhit');d=Math.max(1,Math.round(d*takenShare()));hp=Math.max(0,hp-d);hurtAt=clock;inv=1;combo=0;shake=Math.max(shake,Math.min(.55,.22+d*.01));flashOn(hero);shove(heroPush,hero.root.position,fx,fz,Math.min(6,2.5+d*.15));number(hero.root.position,'-'+d,false);
  if(hp<.5){hp=0;over=true;cancelSwipe();casting=false;stormRun++;stormActive=false;stopWind();dropStormFx();storm=dashT=0;queue.length=0;target=null;
   closeTalk();resetBoss();resetPassThree();$('result').textContent='The lantern carries you home to Oakhaven. Best combo: '+best+'.';$('over').hidden=false;armAgain();}}
 let againTimer=0;
@@ -1310,6 +1317,7 @@ function findOffer(){const h=hero.root.position;offer.found=false;offer.best=1;
  consider(hyp(h.x-BOARD.x,h.z-BOARD.z),2.6,'Read','Noticeboard',null,null,BOARD.x,BOARD.z);
  for(let i=0;i<SPECIALISTS.length;i++){const s=SPECIALISTS[i];consider(hyp(h.x-s.x,h.z-s.z),2.8,hasBusiness(s.name)?'Talk':'Trade',hasBusiness(s.name)?s.name:s.role,s,null,s.x,s.z);}
  for(let i=0;i<VILLAGERS.length;i++){const v=VILLAGERS[i],q=v.p.root.position;consider(hyp(h.x-q.x,h.z-q.z),2.3,'Talk',v.name,v,null,q.x,q.z);}
+ pale.offers(h);
  if(canFish())consider(onDock(h.x,h.z)?Math.abs(h.x-DOCK.x0):Math.max(0,lakeDist(h.x,h.z)),onDock(h.x,h.z)?12.5:3.3,'Fish','Silverpond',null,null,h.x,h.z);
  for(const c of campsites)consider(hyp(h.x-c.x,h.z-c.z),3.6,'Camp','',null,null,c.x,c.z);
  for(const n of loot)if(n.on&&!n.pull)consider(flatDistance(n.g.position,h),3.6,'Gather',LOOT_TYPES[n.type].name,null,n,n.g.position.x,n.g.position.z);
@@ -1317,7 +1325,7 @@ function findOffer(){const h=hero.root.position;offer.found=false;offer.best=1;
  for(let i=0;i<RESOURCES.length;i++){const n=RESOURCES[i];if(n.away<=0)consider(hyp(h.x-n.x,h.z-n.z),2,'Gather',n.type==='wood'?'Branches':'Herbs',null,n,n.x,n.z);}}
 let talking=null;const promptEl=$('prompt'),talkEl=$('talk');
 function interact(){if(over||frozen()||fishing||casting||stormActive||storm>0||galeT>0)return;findOffer();if(!offer.found)return;
- if(offer.node){if(offer.node.body)offer.node.pull=true;else collect(offer.node);return;}
+ if(offer.node){if(offer.node.lantern)pale.use(offer.node);else if(offer.node.body)offer.node.pull=true;else collect(offer.node);return;}
  if(offer.verb==='Fish'){castFish();return;}if(offer.verb==='Camp'){openMenu('camp');return;}
  if(offer.verb==='Trade'){openShop(offer.who);return;}
  if(offer.who&&offer.who.routine&&hasBusiness(offer.who.name)){openQuests('npc',offer.who);return;}
@@ -1381,6 +1389,7 @@ function drawMap(dt){mapT-=dt;if(mapT>0)return;mapT=.08;
   mctx.fillStyle=fill;mctx.strokeStyle='#17122b';mctx.lineWidth=2;mctx.beginPath();mctx.arc(c+mx,c+my,r,0,7);mctx.fill();mctx.stroke();};
  for(let i=0;i<RESOURCES.length;i++){const n=RESOURCES[i];if(n.away<=0&&hyp(n.x-h.x,n.z-h.z)<22)dot(n.x,n.z,3,n.type==='wood'?'#ffd36b':'#8dffd9');}
  for(const w of wildlife)if(live(w)&&hyp(w.g.position.x-h.x,w.g.position.z-h.z)<18)dot(w.g.position.x,w.g.position.z,2.5,'#eef0d8');
+ for(const L of PALE)if(paleSeen.has(L.id))dot(L.x,L.z,5,paleLit.has(L.id)?'#bff6ff':'#8d86b8');
  for(const k of campsites)dot(k.x,k.z,6,'#ffa531');
  for(let i=0;i<CAMPS.length;i++){const k=CAMPS[i];if(k.alive&&!k.elder)dot(k.x,k.z,6,'#ff6b55');}
  for(let i=0;i<SPECIALISTS.length;i++){const s=SPECIALISTS[i];dot(s.x,s.z,4.5,'#c7a4ff');}
@@ -1594,6 +1603,7 @@ const campsites=[],campPool=[],lampPool=[];
   const light=new THREE.PointLight(0xff9a3c,0,13,1.5);light.position.set(0,-20,0);scene.add(light);
   lampPool.push({light,src:null,k:0});campPool.push({fire,tent,tongues,sparks,smoke,obstacles:[],x:0,z:0});}}
 function spotFor(x,z,r,skip){if(hyp(x-50,z-50)<18+r||Math.abs(x)>BOUND-2||Math.abs(z)>BOUND-2||inSafe(x,z,r)||lakeDist(x,z)<r+.8||(x>DOCK.x0-2&&x<DOCK.x1+2&&Math.abs(z-DOCK.z)<DOCK.half+r+.6))return false;
+ for(const L of PALE)if(hyp(x-L.x,z-L.z)<6+r)return false;
  for(const o of obstacles)if(!(skip&&skip.obstacles.includes(o))&&hyp(x-o.x,z-o.z)<o.r+r)return false;return true;}
 function campNear(range){const h=hero.root.position;for(const c of campsites)if(hyp(h.x-c.x,h.z-c.z)<range)return c;return null;}
 function craftCamp(){if(over||frozen()||fishing||casting||stormActive||storm>0||dashT>0)return false;
@@ -2501,7 +2511,9 @@ const TIPS=[
  {id:'fish',when:()=>canFish(),keys:'E casts. At the !, press again, then stop the marker in the middle.',touch:'Tap the prompt to cast. At the !, tap, then tap again with the marker in the middle.'},
  {id:'gather',when:()=>nodeNear(5),keys:'Press E beside branches or herbs to gather them.',touch:'Walk up to branches or herbs, then tap the prompt.'},
  {id:'camp',when:()=>resources.wood>=3&&!campsites.length&&!inSafe(hero.root.position.x,hero.root.position.z)&&!threatened(),keys:'You have wood for a camp. Press C.',touch:'You have wood for a camp. Tap Camp.'},
- {id:'rook',when:()=>hero_.xp>0||hero_.level>1,keys:'Rook takes orders. Hold T to choose one.',touch:'Tap Orders on Rook\u2019s card to direct him.'}];
+ {id:'rook',when:()=>hero_.xp>0||hero_.level>1,keys:'Rook takes orders. Hold T to choose one.',touch:'Tap Orders on Rook\u2019s card to direct him.'},
+ {id:'lantern',when:()=>!!darkNear(hero.root.position,24),keys:'A dark lantern is close. Press E beside it to learn what it needs.',touch:'A dark lantern is close. Tap the prompt beside it to learn what it needs.'},
+ {id:'pale',when:()=>!paleLit.size&&hero_.level>=2&&!threatened(),keys:'Old lanterns stand dark at the far edges of the map. Lighting one helps you mend.',touch:'Old lanterns stand dark at the far edges of the map. Lighting one helps you mend.'}];
 const TIP_LIFE=16;
 function updateTips(raw){const hush=!tipsOn||over||frozen()||!!fishing;
  if(!hush&&(tipTick-=raw)<=0){tipTick=.2;let next=null;for(const t of TIPS)if(!tipsSeen.has(t.id)&&t.when()){next=t;break;}
@@ -2537,8 +2549,10 @@ $('dayClock').addEventListener('click',()=>setClock(!clockOn));
 $('tips').addEventListener('click',()=>setTips(!tipsOn));
 $('tipsAgain').addEventListener('click',()=>{resetTips(true);closeMenu();});
 
+const mendRate=()=>+(MEND*paleLit.size*100).toFixed(1)+'%';
 function characterSheet(){const W=WEAPONS[equipped.weapon],el=document.createElement('div');el.id='sheetStats';
- const rows=[['Level',hero_.level+(hero_.level>=MAX_LEVEL?' (max)':' · '+hero_.xp+' / '+xpNeed(hero_.level)+' XP')],['Max HP',maxHp()],['Attack','×'+(W.dmg*attackPower()).toFixed(2)],['Damage blocked',Math.round((1-takenShare())*100)+'%'],['Spell power','×'+spellPower().toFixed(2)],['Crit',Math.round(critChance(W.crit)*100)+'%'],['Weapon',W.name],['Armour',ARMOUR[equipped.armour].name]];
+ const rows=[['Level',hero_.level+(hero_.level>=MAX_LEVEL?' (max)':' · '+hero_.xp+' / '+xpNeed(hero_.level)+' XP')],['Max HP',maxHp()],['Attack','×'+(W.dmg*attackPower()).toFixed(2)],['Damage blocked',Math.round((1-takenShare())*100)+'%'],['Spell power','×'+spellPower().toFixed(2)],['Crit',Math.round(critChance(W.crit)*100)+'%'],['Weapon',W.name],['Armour',ARMOUR[equipped.armour].name],['Pale lanterns',paleLit.size+' of '+PALE.length]];
+ if(paleLit.size)rows.push(['Mending',mendRate()+' a second']);
  for(const [k,v] of rows){const a=document.createElement('span'),b=document.createElement('b');a.textContent=k;b.textContent=v;el.append(a,b);}return el;}
 
 // ================= COMPANIONS: SHOULDER FAMILIAR =================
@@ -2571,7 +2585,7 @@ function familiarCue(h){let best=null,d=10;
  if(best){familiarThreat=true;return best;}familiarThreat=false;d=6;let node=null;
  for(let i=0;i<RESOURCES.length;i++){const n=RESOURCES[i];if(n.away>0)continue;const e=hyp(n.x-h.x,n.z-h.z);if(e<d){d=e;node=n;}}
  for(let i=0;i<loot.length;i++){const n=loot[i];if(!n.on||n.type!=='herb')continue;const e=flatDistance(n.g.position,h);if(e<d){d=e;node=n.g.position;}}
- return node||questGlance(h);}
+ return node||darkNear(h,32)||questGlance(h);}
 let familiarThreat=false;
 function updateFamiliar(dt){if(!(dt>0))return;const F=familiar,h=hero.root.position,a=hero.root.rotation.y,fx0=Math.sin(a),fz0=Math.cos(a);
  if((F.lookT-=dt)<=0){F.lookT=.25;F.look=familiarCue(h);F.zone=zone;}
@@ -3107,7 +3121,8 @@ function saveData(){const p=hero.root.position,A=ally,F=familiar.root.position,f
    task:{timer:r2(Math.max(0,A.timer)),collect:r2(Math.max(0,A.order==='hunt'?A.work:0)),camp:campIndex(A.camp),
     node:A.node?{x:r2(A.node.x),z:r2(A.node.z),type:A.node.type}:null,
     spot:A.spot?{x:r2(A.spot.x),z:r2(A.spot.z),a:r2(A.spot.a),build:!!A.spot.build}:null}},
-  familiar:{x:r2(F.x),y:r2(F.y),z:r2(F.z)}};}
+  familiar:{x:r2(F.x),y:r2(F.y),z:r2(F.z)},
+  lanterns:{lit:[...paleLit],seen:[...paleSeen]}};}
 
 // ---- validation and migration: returns a complete, safe version-1 object or an error
 function legacyToV1(d){const a=objOf(d.ally);
@@ -3151,7 +3166,9 @@ function normalize(raw){
    task:{timer:within(T.timer,0,HUNT_TIME,0),collect:within(T.collect,0,5,0),camp:Number.isInteger(T.camp)&&T.camp>=0&&T.camp<CAMP_CAP?T.camp:-1,
     node:point(T.node)&&(T.node.type==='wood'||T.node.type==='herb')?{x:T.node.x,z:T.node.z,type:T.node.type}:null,
     spot:point(T.spot)&&Number.isFinite(T.spot.a)?{x:T.spot.x,z:T.spot.z,a:T.spot.a,build:T.spot.build===true}:null}},
-  familiar:point(d.familiar)?{x:d.familiar.x,y:within(d.familiar.y,.5,4,1.8),z:d.familiar.z}:null}};}
+  familiar:point(d.familiar)?{x:d.familiar.x,y:within(d.familiar.y,.5,4,1.8),z:d.familiar.z}:null,
+  lanterns:{lit:lanternIds(objOf(d.lanterns).lit),seen:lanternIds(objOf(d.lanterns).seen)}}};}
+function lanternIds(list){return PALE.map(L=>L.id).filter(id=>listOf(list).includes(id));}
 function readSave(text){if(typeof text!=='string'||!text.trim())return {ok:false,error:'There is no save text here.'};
  if(text.length>200000)return {ok:false,error:'That file is too large to be a save.'};
  let raw;try{raw=JSON.parse(text.replace(/^\uFEFF/,''));}catch{return {ok:false,error:'That is not valid JSON. It may be cut off or edited.'};}
@@ -3180,7 +3197,7 @@ function safeSpawn(x,z){if(clearSpot(x,z,KR))return [x,z];
 // drops everything in flight and puts the world back to a calm, freshly woken state
 function clearWorld(){closeConfirm();cancelSpells();restart();queue.length=0;
  for(const n of coins){n.on=false;n.pull=false;n.g.visible=false;}for(const n of loot){n.on=false;n.pull=false;n.g.visible=false;}
- clearCamps();for(const c of CAMPS)c.timer=0;
+ clearCamps();for(const c of CAMPS)c.timer=0;pale.reset();
  for(const f of foes){if(f.temp){dismiss(f);continue;}if(f.boss)continue;wake(f);f.state='idle';f.g.scale.setScalar(1);f.mark=false;}
  resetBoss();for(const b of foeBars)b.el.hidden=true;
  for(const n of RESOURCES){n.away=0;n.g.visible=true;}
@@ -3205,6 +3222,7 @@ function applyFollower(F,camps){const A=ally,p=A.g.position,h=hero.root.position
 function applySave(d){loading=true;try{
  clearWorld();
  const P=d.player,W=d.world;
+ paleLit.clear();paleSeen.clear();for(const id of d.lanterns.lit)paleLit.add(id);for(const id of d.lanterns.seen)paleSeen.add(id);
  gold=d.gold;best=P.best;hero_.level=P.level;hero_.xp=P.xp;hero_.kills=P.bossKills;loadQuests(d.quest);
  for(const k in resources)resources[k]=d.inventory[k];
  for(const k of ['weapons','armour','spells']){owned[k].clear();for(const id of d.owned[k])owned[k].add(id);}
@@ -3300,7 +3318,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)autosave('h
 // ================= COMBAT FEEL =================
 const WIND={sprout:.55,shell:.6,blossom:.6,warden:.7},RECOVER={sprout:1,shell:1.4,blossom:1.1,warden:.5},STOP={crit:.06,heavy:.075,kill:.095},
  BUFFER=.13,DODGE_TIME=.32,FLASH_TIME=.1,FLASH_GAP=.51,AGGRO={spread:.18,margin:.25,hold:1.5};
-let heroStop=0,bufSwipe=0,bufDash=0,slipAt=-9;
+let heroStop=0,bufSwipe=0,bufDash=0,slipAt=-9,hurtAt=-99;
 function updateBuffers(raw){if(over||frozen()||wheelOpen||!confirmEl.hidden){bufSwipe=bufDash=0;return;}
  if(bufDash>0){const left=bufDash-raw;bufDash=0;doDash();if(!(dashT>0))bufDash=Math.max(0,left);}
  if(bufSwipe>0){const left=bufSwipe-raw,was_=swing;bufSwipe=0;if(cd.swipe<=0)doSwipe();if(swing===was_)bufSwipe=Math.max(0,left);}}
@@ -3578,6 +3596,117 @@ const feast=(()=>{
    if(frozen())return;
    for(const id in STAGES){const s=STAGES[id];if(s.up<1){s.up=Math.min(1,s.up+dt/1.2);s.g.position.y=-s.rise*(1-s.up)**2;sunKey='';}}
    if(news){notice(news);noticeT=4.5;news='';sfx('camp');for(const [x,z] of [...POSTS,[50.4,55.6]])dust(new THREE.Vector3(x,.1,z),8,1.2);}}};})();
+// ================= PALE LANTERNS =================
+// Each dark lantern has one small puzzle. A lit one heals whoever stands beside it, and every one lit
+// makes the keeper mend a little faster anywhere, once a few seconds have passed since the last blow.
+const pale=(()=>{
+ const iron=toon(0x3a2f45),rock=toon(0x9aa6b4),GLOW=0xbff6ff,BOWL_COLOURS=[0x9fd8ff,0xd3a6ff,0xffd98a];
+ const halo=(color,size,opacity)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color,transparent:true,opacity,depthWrite:false,blending:THREE.AdditiveBlending}));
+  s.material.userData.outlineParameters={visible:false};s.scale.setScalar(size);return s;};
+ const flameGeo=new THREE.OctahedronGeometry(.16).scale(1,1.5,1);
+ const wisp=(color,size,parent)=>{const g=new THREE.Group();g.add(new THREE.Mesh(flameGeo,noLine(new THREE.MeshBasicMaterial({color}))),halo(color,1.5,.55));g.scale.setScalar(size);parent.add(g);return g;};
+ const open=(x,z)=>walkable(x,z)&&!blockedAt(x,z,.75)&&Math.abs(x)<BOUND-2&&Math.abs(z)<BOUND-2;
+ // clear places around a lantern, each given as a turn away from the direction of the map's middle and a distance
+ const around=(L,list)=>{const inward=Math.atan2(-L.z,-L.x);return list.map(([turn,d])=>{for(let k=0;k<24;k++){const t=inward+turn+(k%2?1:-1)*Math.ceil(k/2)*.26,x=L.x+Math.cos(t)*d,z=L.z+Math.sin(t)*d;if(open(x,z))return {x,z};}
+   return {x:L.x+Math.cos(inward)*2,z:L.z+Math.sin(inward)*2};});};
+ const CLUES={ember:'Its flame has wandered off. Follow it.',shy:'Its flame is skittish. Turn Sneak on, then walk up to it.',
+  bowls:'Watch the three bowls, then touch them in the same order.',plates:'Two plates must be held at once. Rook can stay on one.'};
+ const say=(text,time=4.5)=>{notice(text);noticeT=time;};
+
+ for(const L of PALE){const g=L.g=new THREE.Group();g.position.set(L.x,0,L.z);scene.add(g);
+  const body=new THREE.Group();g.add(body);
+  for(let i=0;i<9;i++){const a=i/9*6.283,s=mesh(new THREE.DodecahedronGeometry(.26,0),rock,Math.cos(a)*1.5,.08,Math.sin(a)*1.5,body);s.scale.set(1,.55,1);s.rotation.y=i*2.1;}
+  mesh(new THREE.CylinderGeometry(.34,.46,.34,8),rock,0,.17,0,body);mesh(new THREE.CylinderGeometry(.09,.14,2.2,8),iron,0,1.4,0,body);
+  mesh(new THREE.CylinderGeometry(.34,.27,.1,8),iron,0,2.52,0,body);
+  for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;mesh(new THREE.BoxGeometry(.06,.56,.06),iron,Math.cos(a)*.27,2.84,Math.sin(a)*.27,body);}
+  mesh(new THREE.ConeGeometry(.42,.3,8),iron,0,3.27,0,body);mesh(new THREE.TorusGeometry(.09,.028,6,12),iron,0,3.48,0,body);
+  bake(body);shadow(3.4,g);
+  L.flame=wisp(GLOW,1.15,g);L.flame.position.y=2.84;
+  L.ring=mesh(floorQuad,flat(0x8fe8ff,.3,true,softTex),0,.07,0,g);L.ring.scale.set(7,1,7);
+  // pale motes climb from a dark lantern, so it can be picked out from a distance
+  L.motes=[0,1,2].map(()=>{const m=halo(GLOW,.45,.7);g.add(m);return m;});
+  addObstacle(L.x,L.z,.45);L.node={lantern:L};}
+
+ // ---- the puzzles' own pieces, placed once the lanterns are solid
+ for(const L of PALE){const P=L.play={};
+  if(L.puzzle==='ember')P.spots=around(L,[[-.9,4],[.7,7],[-.3,10],[.25,13]]);
+  if(L.puzzle==='shy')P.spots=around(L,[[0,4.4],[2.1,4.4],[-2.1,4.4]]);
+  if(L.puzzle==='ember'||L.puzzle==='shy'){P.wisp=wisp(0xffd9a0,1,scene);P.from=new THREE.Vector3();}
+  if(L.puzzle==='bowls'){P.spots=around(L,[[0,3.4],[2.09,3.4],[-2.09,3.4]]);
+   P.bowls=P.spots.map((s,i)=>{const g=new THREE.Group();g.position.set(s.x,0,s.z);scene.add(g);
+    mesh(new THREE.CylinderGeometry(.16,.24,.6,8),rock,0,.3,0,g);mesh(new THREE.CylinderGeometry(.44,.24,.26,10),iron,0,.72,0,g);
+    const f=wisp(BOWL_COLOURS[i],.4,g);f.position.y=1.02;addObstacle(s.x,s.z,.4);return {g,f,lit:0,node:{lantern:L,bowl:i}};});}
+  if(L.puzzle==='plates'){P.spots=around(L,[[Math.PI/2,4.2],[-Math.PI/2,4.2]]);
+   P.plates=P.spots.map(s=>{const g=new THREE.Group();g.position.set(s.x,0,s.z);scene.add(g);
+    const top=mesh(new THREE.CylinderGeometry(1.15,1.25,.22,14),rock,0,.11,0,g),mark=mesh(floorQuad,flat(GLOW,.6,true,softTex),0,.25,0,g);mark.scale.set(2,1,2);return {g,top,mark};});}}
+
+ // puts every unsolved puzzle back to its start
+ function reset(){for(const L of PALE){const P=L.play;P.i=0;P.fly=0;P.rest=0;P.startled=0;P.got=0;P.show=-1;P.seq=null;P.t=0;P.told=false;if(P.bowls)for(const b of P.bowls)b.lit=0;
+   if(P.wisp){const s=P.spots[0];P.wisp.position.set(s.x,1.1,s.z);}}}
+ reset();
+
+ function light(L){if(paleLit.has(L.id))return;paleLit.add(L.id);paleSeen.add(L.id);
+  hp=maxHp();ally.down=0;ally.revive=0;ally.hp=ally.stats.hp;allyHudKey='';
+  const p=new THREE.Vector3(L.x,0,L.z);shock(p,4.2,GLOW);shock(p,2.8,0xffffff,.12);dust(p,10,1.6);sfx('lantern');grantXp(minor(25));
+  const n=paleLit.size,all=n===PALE.length;banner(all?'All lit!':'Lantern lit!');
+  say((all?'Every pale lantern is lit. ':n+' of '+PALE.length+' pale lanterns. ')+'Out of a fight you now mend '+mendRate()+' of your health a second'+(all?', and sooner.':'.'),5.5);saveGame();}
+
+ // ---- bowls: a run of four, never the same bowl twice together
+ function showRun(P){if(!P.seq){P.seq=[];for(let i=0;i<4;i++){let n;do n=Math.random()*3|0;while(i&&n===P.seq[i-1]);P.seq.push(n);}}P.got=0;P.show=0;P.t=.6;}
+ const flare=(P,i)=>{P.bowls[i].lit=.55;sfx('bowl'+i);};
+ function touch(L,i){const P=L.play;if(paleLit.has(L.id)||P.show>=0)return;if(!P.seq){showRun(P);return;}
+  flare(P,i);if(P.seq[P.got]===i){if(++P.got===P.seq.length)light(L);}else{sfx('miss');say('The flames gutter. Watch again.',2.6);showRun(P);P.t=1.1;}}
+ function use(n){const L=n.lantern;if(n.bowl!==undefined){touch(L,n.bowl);return;}
+  if(paleLit.has(L.id)){say('Stand in its light to mend quickly.');return;}
+  say(CLUES[L.puzzle]);if(L.puzzle==='bowls')showRun(L.play);}
+ function offers(h){for(const L of PALE){const lit=paleLit.has(L.id);consider(hyp(h.x-L.x,h.z-L.z),2.4,'Look',lit?'Pale Lantern':'Dark Lantern',null,L.node,L.x,L.z);
+   if(!lit&&L.play.bowls)for(let i=0;i<3;i++){const s=L.play.spots[i];consider(hyp(h.x-s.x,h.z-s.z),1.8,'Touch','Bowl',null,L.play.bowls[i].node,s.x,s.z);}}}
+
+ // a caught flame sails home to its lantern
+ function sail(L,dt){const P=L.play;P.fly=Math.max(0,P.fly-dt);const k=1-P.fly/.9;P.wisp.position.set(P.from.x+(L.x-P.from.x)*k,P.from.y+(2.84-P.from.y)*k+Math.sin(k*3.14)*1.6,P.from.z+(L.z-P.from.z)*k);if(!P.fly)light(L);}
+ const catchFlame=P=>{P.fly=.9;P.from.copy(P.wisp.position);sfx('gather');};
+ function drift(P,dt){const s=P.spots[P.i],w=P.wisp.position,k=1-Math.exp(-5*dt);w.x+=(s.x-w.x)*k;w.z+=(s.z-w.z)*k;w.y=1.1+Math.sin(clock*3)*.16;}
+ const PUZZLES={
+  // follow it from perch to perch, then walk into it
+  ember(L,dt,h,far){const P=L.play;if(far>34)P.i=0;drift(P,dt);const s=P.spots[P.i],near=hyp(h.x-s.x,h.z-s.z);
+   if(P.i<P.spots.length-1){if(near<2.4&&P.rest<=0){P.i++;P.rest=.8;sfx('flit');}}else if(near<1.2&&P.rest<=0)catchFlame(P);},
+  // it flees from anyone who comes at it loudly
+  shy(L,dt,h){const P=L.play;drift(P,dt);const s=P.spots[P.i],near=hyp(h.x-s.x,h.z-s.z),loud=(moving&&!sneaking())||dashT>0||galeT>0;
+   if(near<4&&loud&&P.rest<=0){let best=P.i,most=-1;for(let i=0;i<P.spots.length;i++){if(i===P.i)continue;const e=hyp(h.x-P.spots[i].x,h.z-P.spots[i].z);if(e>most){most=e;best=i;}}
+     P.i=best;P.rest=.7;sfx('flit');if(++P.startled===2)say(CLUES.shy);}
+   else if(near<1.2&&!loud&&P.rest<=0&&hyp(P.wisp.position.x-s.x,P.wisp.position.z-s.z)<.8)catchFlame(P);},
+  bowls(L,dt,h,far){const P=L.play;
+   if(far<7&&!P.seq)showRun(P);else if(far>16&&P.seq&&P.show<0){P.seq=null;P.got=0;}
+   if(P.show>=0&&(P.t-=dt)<=0){if(P.show<P.seq.length){flare(P,P.seq[P.show++]);P.t=.75;}else P.show=-1;}},
+  // one plate for the keeper and one for Rook, who steps on to the nearest when told to stay
+  plates(L,dt,h){const P=L.play,A=ally,a=A.g.position,holding=A.order==='stay'&&!A.down;
+   if(holding){let best=null,d=5;for(const s of P.spots){const e=hyp(A.post.x-s.x,A.post.z-s.z);if(e<d){d=e;best=s;}}if(best&&d>.05)A.post.set(best.x,0,best.z);}
+   let mine=-1,his=-1;for(let i=0;i<2;i++){const s=P.spots[i];if(hyp(h.x-s.x,h.z-s.z)<1.4)mine=i;if(holding&&hyp(a.x-s.x,a.z-s.z)<1.4)his=i;}
+   for(let i=0;i<2;i++){const m=P.plates[i],down=mine===i||his===i;m.top.position.y=down?.03:.11;m.mark.position.y=down?.17:.25;m.mark.material.opacity=down?.9:.3;}
+   if(mine>=0&&his>=0&&mine!==his)light(L);else if(mine>=0&&his<0&&!P.told){P.told=true;say('One plate sinks. Rook can stay and hold the other.');}}};
+
+ let fallen=false,glowing=false;
+ function update(dt){const h=hero.root.position,halted=frozen()||over;
+  if(over!==fallen){fallen=over;if(over)reset();}
+  for(let n=0;n<PALE.length;n++){const L=PALE[n],P=L.play,lit=paleLit.has(L.id),far=hyp(h.x-L.x,h.z-L.z),near=far<70;
+   L.g.visible=near;if(P.bowls)for(const b of P.bowls)b.g.visible=near;if(P.plates)for(const m of P.plates)m.g.visible=near;
+   if(P.wisp)P.wisp.visible=near&&!lit;
+   if(!halted&&far<26&&!paleSeen.has(L.id)){paleSeen.add(L.id);autosave('lantern');}
+   if(near){L.flame.visible=L.ring.visible=lit;for(let i=0;i<3;i++){const m=L.motes[i],k=(clock*.24+i/3)%1;m.visible=!lit;m.position.set(Math.sin(clock+i*2.1)*.5,3.3+k*3,Math.cos(clock*.8+i*2.1)*.5);m.material.opacity=.75*(1-k);}
+    if(lit){L.flame.scale.setScalar(1.15+Math.sin(clock*5+n)*.08);L.ring.material.opacity=.26+Math.sin(clock*2+n)*.07;}
+    if(P.bowls)for(const b of P.bowls){b.lit=halted?b.lit:Math.max(0,b.lit-dt);b.f.scale.setScalar(lit?.9:b.lit>0?1.15:.4);}
+    if(P.plates&&lit)for(const m of P.plates){m.mark.material.opacity=.9;}}
+   if(halted)continue;
+   P.rest=Math.max(0,P.rest-dt);
+   if(lit){if(far<3.4)hp=Math.min(maxHp(),hp+maxHp()*.12*dt);
+    if(!ally.down&&hyp(ally.g.position.x-L.x,ally.g.position.z-L.z)<3.4)ally.hp=Math.min(ally.stats.hp,ally.hp+ally.stats.hp*.12*dt);continue;}
+   if(far<9&&!L.told){L.told=true;say(CLUES[L.puzzle]);}else if(far>30)L.told=false;
+   if(P.fly>0)sail(L,dt);else if(far<40)PUZZLES[L.puzzle](L,dt,h,far);}
+  // mending out of a fight: sooner once every lantern is lit
+  const want=!halted&&paleLit.size>0&&hp<maxHp()&&clock-hurtAt>(paleLit.size===PALE.length?MEND_DELAY/2:MEND_DELAY)&&!threatened();
+  if(want)hp=Math.min(maxHp(),hp+maxHp()*MEND*paleLit.size*dt);
+  if(want!==glowing){glowing=want;hpMeter.classList.toggle('mending',want);}}
+ return {update,offers,use,reset,light};})();
 loadGame();ready=true;
 // someone who was already playing before tips existed has no use for the basics
 if(tipsFresh&&(hero_.xp>0||hero_.level>1||gold>0||quests.finished>0||Object.keys(quests.active).length)){for(const t of TIPS)tipsSeen.add(t.id);storeTips();}
@@ -3614,6 +3743,7 @@ function tick(now){
  if(!(heroStop>0))poseHero(dt,running);
  hero.body.visible=true;
  if(!over&&!frozen()&&inSafe(h.position.x,h.position.z))hp=Math.min(maxHp(),hp+maxHp()*.08*dt);
+ pale.update(dt);
  if(!frozen()){updateCamps(dt);updateFoes(dt);}
  separate();
  updateCompanions(dt);
@@ -3646,6 +3776,6 @@ function tick(now){
  outline.render(scene,camera);
 }
 renderer.setAnimationLoop(tick);
-window.keeper={get feast(){return feast.shown;},clock:{lengths:DAY,get on(){return clockOn;},set on(v){setClock(v);},get t(){return tod.t;},set t(v){tod.t=+v||0;},get hour(){return tod.index;}},tips:{list:TIPS,get seen(){return [...tipsSeen];},get on(){return tipsOn;},get now(){return tipNow&&tipNow.id;},set:setTips,reset:resetTips,learn:did},settings:{open:openSettings,vol,setVolume,get buses(){return ac?{master,sfx:sfxBus,ambience:ambBus}:null;}},quests:{config:QUEST_CONFIG,state:quests,status:statusOf,accept:acceptQuest,turnIn:turnInQuest,pin:pinQuest,progress,open:openQuests,data:questData,clean:questClean,get error(){return turnInError;}},routines:{spots:SPOTS,schedules:SCHEDULES,list:SCHEDULED,spotAt,apply:applySchedules,markers},setGraphics,get graphics(){return gfx;},perf:{clutter,lampPool,nodes:RESOURCES,nodeChunks,sun,renderer,get fx(){return fx.length;}},combat:{setComfort,get comfort(){return comfort;},calm:()=>calmCombat(),glints,heroPush,get heroStop(){return heroStop;},get buffers(){return [bufSwipe,bufDash];},get shake(){return shake;},doSwipe,doDash,hurt,damage,aggro,skinsOf,get hero(){return hero;},get heroHp(){return hp;},set heroHp(v){hp=v;},get dodge(){return dodge;},get dashT(){return dashT;},get cd(){return cd;}},VILLAGERS,SPECIALISTS,HOLLOW,makeFigure,ally,familiar,setOrder,setStance,allyGive,allyTake,quickPing,openAlly,hurtAlly,allyStats,openWheel,closeWheel,ALLY_ROSTER,allyShots,sound:soundDebug,get level(){return hero_.level;},get xp(){return hero_.xp;},xpNeed,grantXp,setLevel,openBoard,boss,bossPhase,engageBoss:engage,spawnEnemy,adds,enemyBolts:ebolts,hazards:{rings,waves},get gold(){return gold;},set gold(v){gold=0;addGold(v);},WEAPONS,ARMOUR,SPELLS,POTIONS,equipped,owned,spellSlots,openShop,closeShop,buyItem,sellItem,equipWeapon,equipArmour,equipSpell,usePotion,castSpell,coins,saveGame,loadGame,resetSave,wildlife,loot,bolts,campsites,activeBuffs,get fishing(){return fishing&&fishing.state;},get timeOfDay(){return TIMES[tod.index].name;},setTimeOfDay,craftCamp,castFish,shootBolt,toggleInventory,cookMeal,scene,grid,CAMPS,SAFE,SPECIALISTS,VILLAGERS,RESOURCES,resources,interact,closeTalk,walkable,inSafe,get talking(){return !!talking;},get zone(){return zone;},get offer(){return offer.found?offer.verb:null;},cam,J,have,get audio(){return ac&&ac.state;},sfx,doSwipe,doStorm,doDash,restart,hurt,hero,foes,obstacles,damage,cd,renderer,goto:(x,z)=>{target=new THREE.Vector3(clampB(x),0,clampB(z));},get target(){return target;},get swing(){return swing;},get state(){return {hp,maxHp:maxHp(),combo,best,over,step,storm};}};
+window.keeper={pale:{list:PALE,lit:paleLit,seen:paleSeen,mend:MEND},get feast(){return feast.shown;},clock:{lengths:DAY,get on(){return clockOn;},set on(v){setClock(v);},get t(){return tod.t;},set t(v){tod.t=+v||0;},get hour(){return tod.index;}},tips:{list:TIPS,get seen(){return [...tipsSeen];},get on(){return tipsOn;},get now(){return tipNow&&tipNow.id;},set:setTips,reset:resetTips,learn:did},settings:{open:openSettings,vol,setVolume,get buses(){return ac?{master,sfx:sfxBus,ambience:ambBus}:null;}},quests:{config:QUEST_CONFIG,state:quests,status:statusOf,accept:acceptQuest,turnIn:turnInQuest,pin:pinQuest,progress,open:openQuests,data:questData,clean:questClean,get error(){return turnInError;}},routines:{spots:SPOTS,schedules:SCHEDULES,list:SCHEDULED,spotAt,apply:applySchedules,markers},setGraphics,get graphics(){return gfx;},perf:{clutter,lampPool,nodes:RESOURCES,nodeChunks,sun,renderer,get fx(){return fx.length;}},combat:{setComfort,get comfort(){return comfort;},calm:()=>calmCombat(),glints,heroPush,get heroStop(){return heroStop;},get buffers(){return [bufSwipe,bufDash];},get shake(){return shake;},doSwipe,doDash,hurt,damage,aggro,skinsOf,get hero(){return hero;},get heroHp(){return hp;},set heroHp(v){hp=v;},get dodge(){return dodge;},get dashT(){return dashT;},get cd(){return cd;}},VILLAGERS,SPECIALISTS,HOLLOW,makeFigure,ally,familiar,setOrder,setStance,allyGive,allyTake,quickPing,openAlly,hurtAlly,allyStats,openWheel,closeWheel,ALLY_ROSTER,allyShots,sound:soundDebug,get level(){return hero_.level;},get xp(){return hero_.xp;},xpNeed,grantXp,setLevel,openBoard,boss,bossPhase,engageBoss:engage,spawnEnemy,adds,enemyBolts:ebolts,hazards:{rings,waves},get gold(){return gold;},set gold(v){gold=0;addGold(v);},WEAPONS,ARMOUR,SPELLS,POTIONS,equipped,owned,spellSlots,openShop,closeShop,buyItem,sellItem,equipWeapon,equipArmour,equipSpell,usePotion,castSpell,coins,saveGame,loadGame,resetSave,wildlife,loot,bolts,campsites,activeBuffs,get fishing(){return fishing&&fishing.state;},get timeOfDay(){return TIMES[tod.index].name;},setTimeOfDay,craftCamp,castFish,shootBolt,toggleInventory,cookMeal,scene,grid,CAMPS,SAFE,SPECIALISTS,VILLAGERS,RESOURCES,resources,interact,closeTalk,walkable,inSafe,get talking(){return !!talking;},get zone(){return zone;},get offer(){return offer.found?offer.verb:null;},cam,J,have,get audio(){return ac&&ac.state;},sfx,doSwipe,doStorm,doDash,restart,hurt,hero,foes,obstacles,damage,cd,renderer,goto:(x,z)=>{target=new THREE.Vector3(clampB(x),0,clampB(z));},get target(){return target;},get swing(){return swing;},get state(){return {hp,maxHp:maxHp(),combo,best,over,step,storm};}};
 }
 main().catch(e=>{console.error(e);$('err').hidden=false;});
